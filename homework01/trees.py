@@ -1,113 +1,109 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""
-Version 0.1
-
-Cílem je vykreslit v "UTF16-artu" strom definovaný listem hodnot. Každý vnitřní uzel stromu obsahuje vždy dvě položky: název uzlu a seznam potomků (nemusí být nutně v tomto pořadí). Názvem může být jakýkoli objekt kromě typu list (seznam). Příklad triviálního stromu o 1 uzlu: [1, []]
-
-Strom bude vykreslen podle následujících pravidel:
-    - Vykresluje se shora dolů, zleva doprava.
-    - Uzel je reprezentován jménem, které je stringovou serializací objektu daného v definici uzlu.
-    - Uzel v hloubce N bude odsazen zlava o N×{indent} znaků, přičemž hodnota {indent} bude vždy kladné celé číslo > 1.
-    - Má-li uzel K potomků, povede:
-        - k 1. až K-1. uzlu šipka začínající znakem ├ (UTF16: 0x251C)
-        - ke K. uzlu šipka začínající znakem └ (UTF16: 0x2514)
-    - Šipka k potomku uzlu je vždy zakončena znakem > (UTF16: 0x003E; klasické "větší než").
-    - Celková délka šipky (včetně úvodního znaku a koncového ">") je vždy {indent}, výplňovým znakem je zopakovaný znak ─ (UTF16: 0x2500).
-    - Všichni potomci uzlu jsou spojeni na úrovni počátku šipek svislou čarou │ (UTF16: 0x2502); tedy tam, kde není jako úvodní znak ├ nebo └.
-    - Pokud název uzlu obsahuje znak `\n` neodsazujte nijak zbytek názvu po tomto znaku.
-    - Každý řádek je ukončen znakem `\n`.
-
-Další požadavky na vypracovní:
-    - Pro nevalidní vstup musí implementace vyhodit výjimku `raise Exception('Invalid tree')`.
-    - Mít codestyle v souladu s PEP8 (můžete ignorovat požadavek na délku řádků - C0301 a používat v odůvodněných případech i jednopísmenné proměnné - C0103)
-        - otestujte si pomocí `pylint --disable=C0301,C0103 trees.py`
-    - Vystačit si s buildins metodami, tj. žádné importy dalších modulů.
+"""this module renders a tree and returns it as a string"""
 
 
-Příklady vstupu a výstupu:
-INPUT:
-[[[1, [True, ['abc', 'def']]], [2, [3.14159, 6.023e23]]], 42]
-
-PARAMS:
-    indent = 4
-    separator = '.'
-
-OUTPUT:
-42
-├──>1
-│...└──>True
-│.......├──>abc
-│.......└──>def
-└──>2
-....├──>3.14159
-....└──>6.023e+23
-
-INPUT:
-[[[1, [[True, ['abc', 'def']], [False, [1, 2]]]], [2, [3.14159, 6.023e23, 2.718281828]], [3, ['x', 'y']], [4, []]], 42]
-
-PARAMS:
-    indent = 4
-    separator = '.'
-
-OUTPUT:
-42
-├──>1
-│...├──>True
-│...│...├──>abc
-│...│...└──>def
-│...└──>False
-│.......├──>1
-│.......└──>2
-├──>2
-│...├──>3.14159
-│...├──>6.023e+23
-│...└──>2.718281828
-├──>3
-│...├──>x
-│...└──>y
-└──>4
-
-INPUT:
-[6, [[[[1, [2, 3]], [42, [-43, 44]]], 4], 5]]
-
-PARAMS:
-    indent = 2
-    separator = ' '
-
-OUTPUT:
-6
-└>5
-  └>4
-    ├>1
-    │ ├>2
-    │ └>3
-    └>42
-      ├>-43
-      └>44
-
-INPUT:
-[6, [5, ['dva\nradky']]]
-
-PARAMS:
-    indent = 2
-    separator = ' '
-
-OUTPUT:
-6
-└>5
-  └>dva
-radky
-
-Potřebné UTF16-art znaky:
-└ ├ ─ │
-
-Odkazy:
-https://en.wikipedia.org/wiki/Box_Drawing
-"""
+def clean_up_indents(indents: list = None, separator: str = ''):
+    """turns ├ into │ and └ into separator when needed"""
+    for i in range(len(indents) - 1):
+        if indents[i] == '├':
+            indents[i] = '│'
+        elif indents[i] == '└':
+            indents[i] = separator
 
 
-# zachovejte interface metody
+def print_indents(indents: list = None, indent: int = 2, separator: str = '') -> str:
+    """print indents before printing a vertex in the tree"""
+    ret = ''
+    clean_up_indents(indents, separator)
+    for i in indents:
+        ret += str(i)
+        for j in range(indent - 1):
+            if i in ('├', '└') and j + 2 == indent:
+                ret += '>'
+            elif i in ('├', '└'):
+                ret += '─'
+            else:
+                ret += separator
+    return ret
+
+
+def count_children(tree: list = None):
+    """counts the amount of children a vertex has"""
+    list_count = 0
+    non_list_count = 0
+    for i in tree:
+        if isinstance(i, list):
+            list_count += 1
+        else:
+            non_list_count += 1
+    if non_list_count > 1 and list_count > 0:
+        raise Exception('Invalid tree')
+    if non_list_count > 0:
+        return non_list_count
+    return list_count
+
+
+def render_tree_recursive(indents: list = None, tree: list = None, indent: int = 2, separator: str = '') -> str:
+    """recursively prints the tree and returns it as a string"""
+    ret = ''
+    #sort out trivial non-list tree inputs and tree inputs of length 1
+    if not isinstance(tree, list):
+        ret += print_indents(indents, indent, separator)
+        ret += str(tree) + '\n'
+        return ret
+    if len(tree) == 1:
+        ret += print_indents(indents, indent, separator)
+        ret += str(tree[0]) + '\n'
+        return ret
+
+    #find the root
+    idx = -1
+    for i, x in enumerate(tree):
+        if not isinstance(x, list):
+            idx = i
+
+    #print root
+    ret += print_indents(indents, indent, separator)
+    ret += str(tree[idx]) + '\n'
+
+    #count children and print them out
+    num_of_children = count_children(tree[1 - idx])
+    if num_of_children == 1:
+        indents.append('└')
+        ret += render_tree_recursive(indents, tree[1 - idx], indent, separator)
+        indents.pop()
+        return ret
+
+    i = 0
+    while i < num_of_children:
+        if i + 1 == num_of_children:
+            indents.append('└')
+        else:
+            indents.append('├')
+
+        ret += render_tree_recursive(indents, tree[1 - idx][i], indent, separator)
+        indents.pop()
+        i += 1
+
+    return ret
+
+
+def check_input(tree: list, indent: int):
+    """checks invalid input"""
+    if indent < 1:
+        raise Exception('Invalid tree')
+    non_list_obj = 0
+    list_obj = 0
+    for i in tree:
+        if isinstance(i, list):
+            list_obj += 1
+        else:
+            non_list_obj += 1
+    if non_list_obj > 1:
+        raise Exception('Invalid tree')
+
+
 def render_tree(tree: list = None, indent: int = 2, separator: str = ' ') -> str:
-
-    return ''
+    """overarching function to print the tree"""
+    check_input(tree, indent)
+    ret = render_tree_recursive([], tree, indent, separator)
+    return ret

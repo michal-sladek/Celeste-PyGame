@@ -3,7 +3,11 @@ import numpy as np
 
 
 def apply_filter(image: np.array, kernel: np.array) -> np.array:
-    """function that applies a specified filter to an image"""
+    """ Apply given filter on image """
+    assert image.ndim in [2, 3]
+    assert kernel.ndim == 2
+    assert kernel.shape[0] == kernel.shape[1]
+    
     x = len(kernel) // 2
     if image.ndim == 2:
         size = (image.shape[0] + len(kernel) - 1, image.shape[1] + len(kernel) - 1)

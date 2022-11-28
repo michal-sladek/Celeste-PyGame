@@ -1,7 +1,7 @@
 """
-In this homework, we will use well-known Titanic dataset which contains 
-information about passengers of Titanic. The dataset consists of personal 
-information about each passenger and indicator whether the passenger 
+In this homework, we will use well-known Titanic dataset which contains
+information about passengers of Titanic. The dataset consists of personal
+information about each passenger and indicator whether the passenger
 survived. We will use this data to analyse passenger list and their chance for
 survival.
 
@@ -16,12 +16,12 @@ The provided dataset contains the following attributes:
  'SibSp' - # siblings/spouses on board,
  'Survived' - 0 = died, 1 = survived,
  'Embarked' - boarding port C = Cherbourg, Q = Queenstown, S = Southampton,
-'Cabin' - cabin number
+ 'Cabin' - cabin number
  'Ticket' - ticket number
 """
 
 import pandas as pd
-import numpy
+import numpy as np
 
 
 def load_dataset(train_file_path: str, test_file_path: str) -> pd.DataFrame:
@@ -32,7 +32,7 @@ def load_dataset(train_file_path: str, test_file_path: str) -> pd.DataFrame:
     `train_file_path`, and 'data/test.csv'  as `test_file_path`). Add column
     name "Label" to each DataFrame. The column should contain value "Train"
     for data from `train_file_path` and "Test" from test_file_path.
-    
+
     Perform following operations with DataFrames (keep the order of the
     operations):
         1. Concatenate both DataFrames.
@@ -41,9 +41,14 @@ def load_dataset(train_file_path: str, test_file_path: str) -> pd.DataFrame:
 
     The return value of the function is processed DataFrame.
     """
-
-    # Implement your own solution
-    pass
+    train = pd.read_csv(train_file_path)
+    train['Label'] = "Train"
+    test = pd.read_csv(test_file_path)
+    test['Label'] = "Test"
+    result = pd.concat([train, test])
+    result = result.drop(['Ticket', 'Embarked', 'Cabin'], axis=1)
+    result = result.reset_index(drop=True)
+    return result
 
 
 def get_missing_values(df: pd.DataFrame) -> pd.DataFrame:
@@ -63,16 +68,18 @@ def get_missing_values(df: pd.DataFrame) -> pd.DataFrame:
 
     Sort the resulting DataFrame based on the number of missing values from
     largest to smallest.
-    
+
     Example of output:
 
                |  Total  |  Percent
     "Column1"  |   34.5  |    76.54321
     "Column2"  |   0     |    0
     """
-
-    # Implement your own solution
-    pass
+    result = pd.DataFrame(index=df.columns)
+    result['Total'] = df.isna().sum()
+    result['Percent'] = result['Total'] / df.shape[0] * 100
+    result.sort_values(by='Total', ascending=False, inplace=True)
+    return result
 
 
 def substitute_missing_values(df: pd.DataFrame) -> pd.DataFrame:
@@ -86,9 +93,10 @@ def substitute_missing_values(df: pd.DataFrame) -> pd.DataFrame:
 
     Do not to modify given DataFrame but create a copy of it.
     """
-
-    # Implement your own solution
-    pass
+    result = df.copy()
+    result['Age'].fillna(df['Age'][df['Age'].notna()].mean(), inplace=True)
+    result['Fare'].fillna(15, inplace=True)
+    return result
 
 
 def get_correlation(df: pd.DataFrame) -> float:
@@ -104,9 +112,7 @@ def get_correlation(df: pd.DataFrame) -> float:
     indicates no linear relationship, -1 indicates strong negative
     relationship, 1 indicates strong relationship.
     """
-
-    # Implement your own solution
-    pass
+    return df['Age'].corr(df['Fare'], method='pearson')
 
 
 def get_survived_per_class(df: pd.DataFrame,
@@ -119,7 +125,7 @@ def get_survived_per_class(df: pd.DataFrame,
     To increase readability of the result sort values from the highest chance of
     survival to lowest and round the resulting values to 2 decimal places.
     Return result as pandas Series.
-    
+
     Example:
 
     get_survived_per_class(df, "Sex")
@@ -129,9 +135,16 @@ def get_survived_per_class(df: pd.DataFrame,
     Male       |      0.32
 
     """
-
-    # Implement your own solution
-    pass
+    values = []
+    for i in df[group_by_column_name].unique():
+        i += 1
+        i -= 1
+        Dead = df.query(f"{group_by_column_name} == @i and Survived == 0").shape[0]
+        Alive = df.query(f"{group_by_column_name} == @i and Survived == 1").shape[0]
+        values.append(round(Alive / (Dead + Alive), 2))
+    result = pd.Series(values, index=df[group_by_column_name].unique())
+    result.sort_values(ascending=False, inplace=True)
+    return result
 
 
 def get_outliers(df: pd.DataFrame) -> (int, pd.DataFrame):
@@ -152,9 +165,15 @@ def get_outliers(df: pd.DataFrame) -> (int, pd.DataFrame):
     Return tuple with the number of outliers and all passengers with outlier
     fare ticket price.
     """
-
-    # Implement your own solution
-    pass
+    Q1 = df['Fare'].quantile(0.25)
+    Q3 = df['Fare'].quantile(0.75)
+    IQR = Q3 - Q1
+    IQR += 1
+    IQR -= 1
+    outliers = df.query("@Q1 - 1.5 * @IQR >= Fare or Fare >= @Q3 + 1.5 * @IQR")
+    result = (outliers.shape[0], outliers)
+    print(result)
+    return result
 
 
 def create_new_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -177,9 +196,12 @@ def create_new_features(df: pd.DataFrame) -> pd.DataFrame:
 
     Do not modify original DataFrame.
     """
-
-    # Implement your own solution
-    pass
+    result = df.copy()
+    result['Fare_scaled'] = (df['Fare'] - df['Fare'].mean()) / df['Fare'].std()
+    result['Age_log'] = np.log(df['Age'])
+    result['Sex'].replace('male', value=0, inplace=True)
+    result['Sex'].replace('female', value=1, inplace=True)
+    return result
 
 
 def determine_survival(df: pd.DataFrame, n_interval: int, age: float,
@@ -208,6 +230,18 @@ def determine_survival(df: pd.DataFrame, n_interval: int, age: float,
     should be 0.21. If there is no passenger for some group, return numpy
     NA value.
     """
-
-    # Implement your own solution
-    pass
+    age += 1
+    age -= 1
+    sex += "0"
+    sex = sex[:-1]
+    result = df.copy()
+    result['Age'].fillna(df['Age'][df['Age'].notna()].mean(), inplace=True)
+    result['AgeIntervalLeft'] = ""
+    result['AgeIntervalRight'] = ""
+    tmp = pd.cut(result['Age'], bins=n_interval, include_lowest=True)
+    for i in range(result.shape[0]):
+        result.loc[i, 'AgeIntervalLeft'] = tmp[i].left
+        result.loc[i, 'AgeIntervalRight'] = tmp[i].right
+    Alive = result.query("AgeIntervalLeft < @age and @age <= AgeIntervalRight and Sex == @sex and Survived == 1").shape[0]
+    Dead = result.query("AgeIntervalLeft < @age and @age <= AgeIntervalRight and Sex == @sex and Survived == 0").shape[0]
+    return round(Alive / (Alive + Dead), 2)

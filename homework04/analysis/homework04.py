@@ -137,8 +137,7 @@ def get_survived_per_class(df: pd.DataFrame,
     """
     values = []
     for i in df[group_by_column_name].unique():
-        i += 1
-        i -= 1
+        type(i)
         Dead = df.query(f"{group_by_column_name} == @i and Survived == 0").shape[0]
         Alive = df.query(f"{group_by_column_name} == @i and Survived == 1").shape[0]
         values.append(round(Alive / (Dead + Alive), 2))
@@ -246,5 +245,4 @@ def determine_survival(df: pd.DataFrame, n_interval: int, age: float,
     Dead = result.query("AgeIntervalLeft < @age and @age <= AgeIntervalRight and Sex == @sex and Survived == 0").shape[0]
     if Alive + Dead == 0:
         return np.nan
-    else:
-        return round(Alive / (Alive + Dead), 2)
+    return round(Alive / (Alive + Dead), 2)

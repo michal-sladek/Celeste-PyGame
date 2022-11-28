@@ -244,4 +244,7 @@ def determine_survival(df: pd.DataFrame, n_interval: int, age: float,
         result.loc[i, 'AgeIntervalRight'] = tmp[i].right
     Alive = result.query("AgeIntervalLeft < @age and @age <= AgeIntervalRight and Sex == @sex and Survived == 1").shape[0]
     Dead = result.query("AgeIntervalLeft < @age and @age <= AgeIntervalRight and Sex == @sex and Survived == 0").shape[0]
-    return round(Alive / (Alive + Dead), 2)
+    if Alive + Dead == 0:
+        return np.nan
+    else:
+        return round(Alive / (Alive + Dead), 2)

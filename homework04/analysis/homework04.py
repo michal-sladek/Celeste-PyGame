@@ -171,7 +171,6 @@ def get_outliers(df: pd.DataFrame) -> (int, pd.DataFrame):
     IQR -= 1
     outliers = df.query("@Q1 - 1.5 * @IQR >= Fare or Fare >= @Q3 + 1.5 * @IQR")
     result = (outliers.shape[0], outliers)
-    print(result)
     return result
 
 

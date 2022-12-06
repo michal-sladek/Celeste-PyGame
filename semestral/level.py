@@ -1,6 +1,5 @@
 import pygame as pg
 
-import settings
 from tiles import Tile
 from settings import *
 from player import Player
@@ -12,6 +11,8 @@ class Level():
         self.setup_level(level_data)
         self.world_shift_x = 0
         self.world_shift_y = 0
+        self.foreground = pg.image.load('Textures/foreground.png')
+
 
     def setup_level(self, layout):
         self.tiles = pg.sprite.Group()
@@ -34,18 +35,28 @@ class Level():
         direction_x = player.direction.x
 
         if player_x < screen_width / 4 and direction_x < 0:
-            self.world_shift_x = 8
-            player.speed = 0
+            self.world_shift_x = - direction_x
         elif player_x > 3 / 4 * screen_width and direction_x > 0:
-            self.world_shift_x = - 8
-            player.speed = 0
+            self.world_shift_x = - direction_x
         else:
             self.world_shift_x = 0
-            player.speed = 8
+
+    def scroll_y(self):
+        player = self.player.sprite
+        player_y = player.rect.centery
+        direction_y = player.direction.y
+
+        if player_y < screen_height / 4 and direction_y < 0:
+            self.world_shift_y = - direction_y
+        elif player_y > 3 / 4 * screen_height and player.direction.y > 0:
+            self.world_shift_y = - direction_y
+        else:
+            self.world_shift_y = 0
 
     def horizontal_movement_collision(self):
         player = self.player.sprite
-        player.rect.x += player.direction.x * player.speed
+        player.rect.x += player.direction.x + self.world_shift_x
+        self.tiles.update(self.world_shift_x, 0)
 
         for sprite in self.tiles.sprites():
             if sprite.rect.colliderect(player.rect):
@@ -57,6 +68,8 @@ class Level():
     def vertical_movement_collision(self):
         player = self.player.sprite
         player.apply_gravity()
+        player.rect.y += player.direction.y + self.world_shift_y
+        self.tiles.update(0, self.world_shift_y)
 
         for sprite in self.tiles.sprites():
             if sprite.rect.colliderect(player.rect):
@@ -66,15 +79,20 @@ class Level():
                 elif player.direction.y > 0:
                     player.rect.bottom = sprite.rect.top
                     player.direction.y = 0
+                    player.on_ground = True
+                    player.dashes_left = 1
+
+        if player.on_ground and player.direction.y < 0 or player.direction.y > 1:
+            player.on_ground = False
 
     def run(self):
-        # level tiles
-        self.tiles.update(self.world_shift_x, self.world_shift_y)
-        self.tiles.draw(self.display_surface)
-        self.scroll_x()
+        self.player.update()  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
+        self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
+        self.scroll_y()  # determines if player is on the border and moves the whole level instead of the player
+        self.horizontal_movement_collision()  # moves player on X axis and detects collision
+        self.vertical_movement_collision()  # moves player on Y axis and detects collision
 
-        # player
-        self.player.update()
-        self.horizontal_movement_collision()
-        self.vertical_movement_collision()
-        self.player.draw(self.display_surface)
+        self.tiles.draw(self.display_surface)  # draw level
+        self.player.draw(self.display_surface)  # draw player
+        self.display_surface.blit(self.foreground, (0, 0))
+

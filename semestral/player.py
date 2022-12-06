@@ -1,38 +1,143 @@
 import pygame as pg
+from support import import_folder
 
 
 class Player(pg.sprite.Sprite):
     def __init__(self, pos):
         super().__init__()
-        self.image = pg.Surface((32, 64))
-        self.image.fill('red')
+        self.import_character_assets()
+        self.frame_index = 0
+        self.animation_speed = 0.15
+        self.image = self.animations_red['idle'][self.frame_index]
         self.rect = self.image.get_rect(topleft=pos)
 
         # player movement
         self.direction = pg.math.Vector2(0, 0)
         self.speed = 8
-        self.gravity = 0.8
+        self.gravity = 1
         self.jump_speed = -16
+        self.dash_duration = 0
+        self.dash_max = 11
+        self.dashes_left = 1
 
-    def get_input(self):
+        # player status
+        self.status = 'idle'
+        self.facing_right = True
+        self.on_ground = False
+        self.on_right = False
+        self.on_left = False
+
+    def import_character_assets(self):
+        character_path = 'Textures/character_red/'
+        self.animations_red = {'idle': [], 'run': [], 'jump': [], 'jump_side': [], 'fall': [], 'fall_side': []}
+
+        for animation in self.animations_red.keys():
+            full_path = character_path + animation
+            self.animations_red[animation] = import_folder(full_path)
+
+        character_path = 'Textures/character_blue/'
+        self.animations_blue = {'idle': [], 'run': [], 'jump': [], 'jump_side': [], 'fall': [], 'fall_side': []}
+
+        for animation in self.animations_blue.keys():
+            full_path = character_path + animation
+            self.animations_blue[animation] = import_folder(full_path)
+
+    def animate(self):
+        if self.dashes_left == 0:
+            animation = self.animations_blue[self.status]
+        else:
+            animation = self.animations_red[self.status]
+
+        self.frame_index += self.animation_speed
+        if self.frame_index >= len(animation):
+            self.frame_index = 0
+
+        if self.facing_right:
+            self.image = animation[int(self.frame_index)]
+        else:
+            self.image = pg.transform.flip(animation[int(self.frame_index)], True, False)
+
+    def get_dash_input(self):
         keys = pg.key.get_pressed()
 
-        if keys[pg.K_RIGHT]:
-            self.direction.x = 1
-        elif keys[pg.K_LEFT]:
-            self.direction.x = -1
+        if keys[pg.K_UP]:
+            if keys[pg.K_LEFT]:
+                self.direction.x = - 11
+                self.direction.y = - 11
+            elif keys[pg.K_RIGHT]:
+                self.direction.x = 11
+                self.direction.y = - 11
+            else:
+                self.direction.x = 0
+                self.direction.y = - 14  # as - 2 * speed it gives too much momentum
+        elif keys[pg.K_DOWN]:
+            if keys[pg.K_LEFT]:
+                self.direction.x = - 11
+                self.direction.y = 11
+            elif keys[pg.K_RIGHT]:
+                self.direction.x = 11
+                self.direction.y = 11
+            else:
+                self.direction.x = 0
+                self.direction.y = 2 * self.speed
         else:
-            self.direction.x = 0
-        if keys[pg.K_SPACE]:
-            self.jump()
+            self.direction.y = 0
+            if keys[pg.K_LEFT]:
+                self.direction.x = - 2 * self.speed
+            else:
+                if self.facing_right:
+                    self.direction.x = 2 * self.speed
+                else:
+                    self.direction.x = - 2 * self.speed
+                    self.facing_right = False
 
+        self.dash_duration = self.dash_max
+        self.dashes_left -= 1
+
+    def get_input(self):
+        if self.dash_duration == 0:
+            keys = pg.key.get_pressed()
+            if keys[pg.K_RIGHT]:
+                self.direction.x = self.speed
+                self.facing_right = True
+            elif keys[pg.K_LEFT]:
+                self.direction.x = - self.speed
+                self.facing_right = False
+            else:
+                self.direction.x = 0
+            if keys[pg.K_SPACE] and self.on_ground:
+                self.jump()
+            elif keys[pg.K_LSHIFT] and self.dashes_left != 0:
+                self.get_dash_input()
+        else:
+            self.dash_duration -= 1
+
+    def get_status(self):
+        if self.direction.y < 0:
+            if self.direction.x != 0:
+                self.status = 'jump_side'
+            else:
+                self.status = 'jump'
+        elif self.direction.y > 4:
+            if self.direction.x != 0:
+                self.status = 'fall_side'
+            else:
+                self.status = 'fall'
+        else:
+            if self.direction.x != 0:
+                self.status = 'run'
+            else:
+                self.status = 'idle'
 
     def apply_gravity(self):
-        self.direction.y += self.gravity
-        self.rect.y += self.direction.y
+        if self.dash_duration == 0:
+            self.direction.y += self.gravity
 
     def jump(self):
         self.direction.y = self.jump_speed
 
     def update(self):
         self.get_input()
+        self.get_status()
+        self.animate()
+

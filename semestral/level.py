@@ -3,30 +3,77 @@ import pygame as pg
 from tiles import Tile
 from settings import *
 from player import Player
+from static_particles import StaticParticleEffect
 
 
 class Level():
     def __init__(self, level_data, surface):
         self.display_surface = surface
+        self.top_left_corner_x = 0
+        self.top_left_corner_y = 0
         self.setup_level(level_data)
         self.world_shift_x = 0
         self.world_shift_y = 0
-        self.foreground = pg.image.load('Textures/foreground.png')
+        self.current_x = 0
 
+        # particles
+        self.particle_sprite = pg.sprite.GroupSingle()
+        self.player_on_ground = False
+
+    def create_jump_particles(self, pos):
+        jump_particle_sprite = StaticParticleEffect(pos, 'jump')
+        self.particle_sprite.add(jump_particle_sprite)
+
+    def get_player_on_ground(self):
+        if self.player.sprite.on_ground:
+            self.player_on_ground = True
+        else:
+            self.player_on_ground = False
+
+    def create_landing_particles(self):
+        if not self.player_on_ground and self.player.sprite.on_ground and not self.particle_sprite.sprites():
+            fall_dust_particle = StaticParticleEffect(self.player.sprite.rect.midbottom, 'land')
+            self.particle_sprite.add(fall_dust_particle)
+
+    def calculate_level_idx(self, layout):
+        for row_idx, row in enumerate(layout):
+            for col_idx, col in enumerate(row):
+                if col == 'P':
+                    x = int(game_screen_width / 2) - col_idx * tile_size - int(tile_size / 2)
+                    if game_screen_width > len(level_map[0]) * tile_size:
+                        x = int(game_screen_width / 2 - len(level_map[0]) / 2 * tile_size)
+                    elif - x + game_screen_width > len(level_map[0]) * tile_size:
+                        x = - (len(level_map[0]) * tile_size - game_screen_width)
+                    elif x > 0:
+                        x = 0
+
+                    y = int(game_screen_height / 2) - row_idx * tile_size - int(tile_size / 2)
+                    if game_screen_height > len(level_map) * tile_size:
+                        y = int(game_screen_height / 2 - len(level_map) / 2 * tile_size)
+                    elif - y + game_screen_height > len(level_map) * tile_size:
+                        y = - (len(level_map) * tile_size - game_screen_height)
+                    elif y > 0:
+                        y = 0
+
+                    return x, y
 
     def setup_level(self, layout):
         self.tiles = pg.sprite.Group()
         self.player = pg.sprite.GroupSingle()
 
+        self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx(level_map)
+        print('top corner: ', self.top_left_corner_x, self.top_left_corner_y)
+
         for row_idx, row in enumerate(layout):
             for col_idx, col in enumerate(row):
-                x = col_idx * tile_size
-                y = row_idx * tile_size
+                x = self.top_left_corner_x + col_idx * tile_size
+                y = self.top_left_corner_y + row_idx * tile_size
                 if col == 'X':
                     tile_sprite = Tile((x, y), tile_size)
                     self.tiles.add(tile_sprite)
                 if col == 'P':
-                    player_sprite = Player((x, y))
+                    print('player: ', x, y)
+                    player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
 
     def scroll_x(self):
@@ -34,9 +81,9 @@ class Level():
         player_x = player.rect.centerx
         direction_x = player.direction.x
 
-        if player_x < screen_width / 4 and direction_x < 0:
+        if player_x < 2 * game_screen_width / 5 and direction_x < 0:
             self.world_shift_x = - direction_x
-        elif player_x > 3 / 4 * screen_width and direction_x > 0:
+        elif player_x > 3 / 5 * game_screen_width and direction_x > 0:
             self.world_shift_x = - direction_x
         else:
             self.world_shift_x = 0
@@ -46,30 +93,67 @@ class Level():
         player_y = player.rect.centery
         direction_y = player.direction.y
 
-        if player_y < screen_height / 4 and direction_y < 0:
+        if player_y < game_screen_height / 3 and direction_y < 0:
             self.world_shift_y = - direction_y
-        elif player_y > 3 / 4 * screen_height and player.direction.y > 0:
+        elif player_y > 2 / 3 * game_screen_height and player.direction.y > 0:
             self.world_shift_y = - direction_y
         else:
             self.world_shift_y = 0
 
+    def horizontal_movement_world_move(self):
+        if game_screen_width > len(level_map[0]) * tile_size:
+            self.world_shift_x = 0
+        elif self.world_shift_x < 0:
+            if - self.top_left_corner_x + game_screen_width - self.world_shift_x > len(level_map[0]) * tile_size:
+                self.world_shift_x = - self.top_left_corner_x + game_screen_width - len(level_map[0]) * tile_size
+        elif self.world_shift_x > 0:
+            if self.top_left_corner_x + self.world_shift_x > 0:
+                self.world_shift_x = - self.top_left_corner_x
+
+        self.tiles.update(self.world_shift_x, 0)
+        self.particle_sprite.update(self.world_shift_x, 0)
+        self.top_left_corner_x += self.world_shift_x
+
     def horizontal_movement_collision(self):
         player = self.player.sprite
+        self.horizontal_movement_world_move()  # testing
         player.rect.x += player.direction.x + self.world_shift_x
-        self.tiles.update(self.world_shift_x, 0)
 
         for sprite in self.tiles.sprites():
             if sprite.rect.colliderect(player.rect):
                 if player.direction.x < 0:
                     player.rect.left = sprite.rect.right
+                    player.on_left = True
+                    self.current_x = player.rect.left
                 elif player.direction.x > 0:
                     player.rect.right = sprite.rect.left
+                    player.on_right = True
+                    self.current_x = player.rect.right
+
+        if player.on_left and (player.rect.left < self.current_x or player.direction.x >= 0):
+            player.on_left = False
+        if player.on_right and (player.rect.right > self.current_x or player.direction.x <= 0):
+            player.on_right = False
+
+    def vertical_movement_world_move(self):
+        if game_screen_height > len(level_map) * tile_size:
+            self.world_shift_y = 0
+        elif self.world_shift_y < 0:
+            if - self.top_left_corner_y + game_screen_height - self.world_shift_y > len(level_map) * tile_size:
+                self.world_shift_y = - self.top_left_corner_y + game_screen_height - len(level_map) * tile_size
+        elif self.world_shift_y > 0:
+            if self.top_left_corner_y + self.world_shift_y > 0:
+                self.world_shift_y = - self.top_left_corner_y
+
+        self.tiles.update(self.world_shift_y, 0)
+        self.particle_sprite.update(self.world_shift_y, 0)
+        self.top_left_corner_y += self.world_shift_y
 
     def vertical_movement_collision(self):
         player = self.player.sprite
         player.apply_gravity()
+        self.vertical_movement_world_move()  # testing
         player.rect.y += player.direction.y + self.world_shift_y
-        self.tiles.update(0, self.world_shift_y)
 
         for sprite in self.tiles.sprites():
             if sprite.rect.colliderect(player.rect):
@@ -90,9 +174,10 @@ class Level():
         self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
         self.scroll_y()  # determines if player is on the border and moves the whole level instead of the player
         self.horizontal_movement_collision()  # moves player on X axis and detects collision
+        self.get_player_on_ground()
         self.vertical_movement_collision()  # moves player on Y axis and detects collision
+        self.create_landing_particles()
 
         self.tiles.draw(self.display_surface)  # draw level
         self.player.draw(self.display_surface)  # draw player
-        self.display_surface.blit(self.foreground, (0, 0))
-
+        self.particle_sprite.draw(self.display_surface)  # draw particles

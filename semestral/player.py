@@ -3,13 +3,20 @@ from support import import_folder
 
 
 class Player(pg.sprite.Sprite):
-    def __init__(self, pos):
+    def __init__(self, pos, surface, create_jump_particles):
         super().__init__()
         self.import_character_assets()
         self.frame_index = 0
         self.animation_speed = 0.15
         self.image = self.animations_red['idle'][self.frame_index]
         self.rect = self.image.get_rect(topleft=pos)
+
+        # particles
+        self.import_run_particles()
+        self.run_particle_frame_index = 0
+        self.run_particle_animation_speed = 0.15
+        self.display_surface = surface
+        self.create_jump_particles = create_jump_particles
 
         # player movement
         self.direction = pg.math.Vector2(0, 0)
@@ -28,19 +35,22 @@ class Player(pg.sprite.Sprite):
         self.on_left = False
 
     def import_character_assets(self):
-        character_path = 'Textures/character_red/'
+        character_path = 'textures/character_red/'
         self.animations_red = {'idle': [], 'run': [], 'jump': [], 'jump_side': [], 'fall': [], 'fall_side': []}
 
         for animation in self.animations_red.keys():
             full_path = character_path + animation
             self.animations_red[animation] = import_folder(full_path)
 
-        character_path = 'Textures/character_blue/'
+        character_path = 'textures/character_blue/'
         self.animations_blue = {'idle': [], 'run': [], 'jump': [], 'jump_side': [], 'fall': [], 'fall_side': []}
 
         for animation in self.animations_blue.keys():
             full_path = character_path + animation
             self.animations_blue[animation] = import_folder(full_path)
+
+    def import_run_particles(self):
+        self.run_particles = import_folder('textures/particles/run')
 
     def animate(self):
         if self.dashes_left == 0:
@@ -56,6 +66,20 @@ class Player(pg.sprite.Sprite):
             self.image = animation[int(self.frame_index)]
         else:
             self.image = pg.transform.flip(animation[int(self.frame_index)], True, False)
+
+    def animate_run_particles(self):
+        if self.status == 'run' and self.on_ground:
+            self.run_particle_frame_index += self.run_particle_animation_speed
+            if self.run_particle_frame_index >= len(self.run_particles):
+                self.run_particle_frame_index = 0
+
+            particle = self.run_particles[int(self.run_particle_frame_index)]
+            if self.facing_right:
+                pos = self.rect.bottomleft - pg.math.Vector2(0, 12)
+                self.display_surface.blit(particle, pos)
+            else:
+                pos = self.rect.bottomright - pg.math.Vector2(6, 12)
+                self.display_surface.blit(pg.transform.flip(particle, True, False), pos)
 
     def get_dash_input(self):
         keys = pg.key.get_pressed()
@@ -107,6 +131,7 @@ class Player(pg.sprite.Sprite):
                 self.direction.x = 0
             if keys[pg.K_SPACE] and self.on_ground:
                 self.jump()
+                self.create_jump_particles(self.rect.midbottom)
             elif keys[pg.K_LSHIFT] and self.dashes_left != 0:
                 self.get_dash_input()
         else:
@@ -135,9 +160,10 @@ class Player(pg.sprite.Sprite):
 
     def jump(self):
         self.direction.y = self.jump_speed
+        self.on_ground = False
 
     def update(self):
         self.get_input()
         self.get_status()
         self.animate()
-
+        self.animate_run_particles()

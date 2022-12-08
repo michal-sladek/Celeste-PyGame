@@ -5,7 +5,7 @@ from level import Level
 
 
 pg.init()
-screen = pg.display.set_mode((screen_width, screen_height))
+screen = pg.display.set_mode((screen_width, screen_height), pg.FULLSCREEN)
 game_screen = pg.Surface((game_screen_width, game_screen_height))
 clock = pg.time.Clock()
 level = Level(level_map, game_screen)

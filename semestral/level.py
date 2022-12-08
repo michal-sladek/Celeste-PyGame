@@ -62,7 +62,6 @@ class Level():
         self.player = pg.sprite.GroupSingle()
 
         self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx(level_map)
-        print('top corner: ', self.top_left_corner_x, self.top_left_corner_y)
 
         for row_idx, row in enumerate(layout):
             for col_idx, col in enumerate(row):
@@ -72,7 +71,6 @@ class Level():
                     tile_sprite = Tile((x, y), tile_size)
                     self.tiles.add(tile_sprite)
                 if col == 'P':
-                    print('player: ', x, y)
                     player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
 

@@ -11,6 +11,8 @@ class Level():
         self.display_surface = surface
         self.top_left_corner_x = 0
         self.top_left_corner_y = 0
+        self.spawn_x = 0
+        self.spawn_y = 0
         self.setup_level(level_data)
         self.world_shift_x = 0
         self.world_shift_y = 0
@@ -71,6 +73,9 @@ class Level():
                     tile_sprite = Tile((x, y), tile_size)
                     self.tiles.add(tile_sprite)
                 if col == 'P':
+                    self.spawn_x = x
+                    self.spawn_y = y
+                    print("spawn defined as: ", x, y)
                     player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
 
@@ -111,27 +116,29 @@ class Level():
         self.tiles.update(self.world_shift_x, 0)
         self.particle_sprite.update(self.world_shift_x, 0)
         self.top_left_corner_x += self.world_shift_x
+        self.spawn_x += self.world_shift_x
 
     def horizontal_movement_collision(self):
         player = self.player.sprite
         self.horizontal_movement_world_move()  # testing
         player.rect.x += player.direction.x + self.world_shift_x
 
-        for sprite in self.tiles.sprites():
-            if sprite.rect.colliderect(player.rect):
-                if player.direction.x < 0:
-                    player.rect.left = sprite.rect.right
-                    player.on_left = True
-                    self.current_x = player.rect.left
-                elif player.direction.x > 0:
-                    player.rect.right = sprite.rect.left
-                    player.on_right = True
-                    self.current_x = player.rect.right
+        if not player.is_dead:
+            for sprite in self.tiles.sprites():
+                if sprite.rect.colliderect(player.rect):
+                    if player.direction.x < 0:
+                        player.rect.left = sprite.rect.right
+                        player.on_left = True
+                        self.current_x = player.rect.left
+                    elif player.direction.x > 0:
+                        player.rect.right = sprite.rect.left
+                        player.on_right = True
+                        self.current_x = player.rect.right
 
-        if player.on_left and (player.rect.left < self.current_x or player.direction.x >= 0):
-            player.on_left = False
-        if player.on_right and (player.rect.right > self.current_x or player.direction.x <= 0):
-            player.on_right = False
+            if player.on_left and (player.rect.left < self.current_x or player.direction.x >= 0):
+                player.on_left = False
+            if player.on_right and (player.rect.right > self.current_x or player.direction.x <= 0):
+                player.on_right = False
 
     def vertical_movement_world_move(self):
         if game_screen_height > len(level_map) * tile_size:
@@ -146,36 +153,47 @@ class Level():
         self.tiles.update(self.world_shift_y, 0)
         self.particle_sprite.update(self.world_shift_y, 0)
         self.top_left_corner_y += self.world_shift_y
+        self.spawn_y += self.world_shift_y
 
     def vertical_movement_collision(self):
         player = self.player.sprite
-        player.apply_gravity()
-        self.vertical_movement_world_move()  # testing
+        if not player.is_dead:
+            player.apply_gravity()
+        self.vertical_movement_world_move()
         player.rect.y += player.direction.y + self.world_shift_y
 
-        for sprite in self.tiles.sprites():
-            if sprite.rect.colliderect(player.rect):
-                if player.direction.y < 0:
-                    player.rect.top = sprite.rect.bottom
-                    player.direction.y = 0
-                elif player.direction.y > 0:
-                    player.rect.bottom = sprite.rect.top
-                    player.direction.y = 0
-                    player.on_ground = True
-                    player.dashes_left = 1
+        if not player.is_dead:
+            for sprite in self.tiles.sprites():
+                if sprite.rect.colliderect(player.rect):
+                    if player.direction.y < 0:
+                        player.rect.top = sprite.rect.bottom
+                        player.direction.y = 0
+                    elif player.direction.y > 0:
+                        player.rect.bottom = sprite.rect.top
+                        player.direction.y = 0
+                        player.on_ground = True
+                        player.dashes_left = 1
 
         if player.on_ground and player.direction.y < 0 or player.direction.y > 1:
             player.on_ground = False
 
+    def check_player_out_of_bounds(self):
+        player = self.player.sprite
+        if player.rect.midright[0] < 0 or player.rect.midleft[0] > game_screen_width or \
+                player.rect.midbottom[1] < 0 or player.rect.midtop[1] > game_screen_height:
+            player.die()
+
     def run(self):
-        self.player.update()  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
+        self.player.update(self.spawn_x, self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
         self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
         self.scroll_y()  # determines if player is on the border and moves the whole level instead of the player
         self.horizontal_movement_collision()  # moves player on X axis and detects collision
         self.get_player_on_ground()
         self.vertical_movement_collision()  # moves player on Y axis and detects collision
         self.create_landing_particles()
-
+        self.check_player_out_of_bounds()
+        print(self.player.sprite.death_count)
         self.tiles.draw(self.display_surface)  # draw level
-        self.player.draw(self.display_surface)  # draw player
+        if not self.player.sprite.is_dead or True:
+            self.player.draw(self.display_surface)  # draw player
         self.particle_sprite.draw(self.display_surface)  # draw particles

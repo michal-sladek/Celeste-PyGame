@@ -1,5 +1,6 @@
 import pygame as pg
 from support import import_folder
+from math import ceil
 
 
 class Player(pg.sprite.Sprite):
@@ -33,6 +34,15 @@ class Player(pg.sprite.Sprite):
         self.on_ground = False
         self.on_right = False
         self.on_left = False
+
+        # death related
+        self.spawn_x = 0
+        self.spawn_y = 0
+        self.is_dead = False
+        self.move_towards_speed_x = 0
+        self.move_towards_speed_y = 0
+        self.death_count = 0
+        self.dead_image = pg.image.load('textures/character_general/ghost.png')
 
     def import_character_assets(self):
         character_path = 'textures/character_red/'
@@ -119,23 +129,26 @@ class Player(pg.sprite.Sprite):
         self.dashes_left -= 1
 
     def get_input(self):
-        if self.dash_duration == 0:
-            keys = pg.key.get_pressed()
-            if keys[pg.K_RIGHT]:
-                self.direction.x = self.speed
-                self.facing_right = True
-            elif keys[pg.K_LEFT]:
-                self.direction.x = - self.speed
-                self.facing_right = False
+        if not self.is_dead:
+            if self.dash_duration == 0:
+                keys = pg.key.get_pressed()
+                if keys[pg.K_RIGHT]:
+                    self.direction.x = self.speed
+                    self.facing_right = True
+                elif keys[pg.K_LEFT]:
+                    self.direction.x = - self.speed
+                    self.facing_right = False
+                else:
+                    self.direction.x = 0
+                if keys[pg.K_SPACE] and self.on_ground:
+                    self.jump()
+                    self.create_jump_particles(self.rect.midbottom)
+                elif keys[pg.K_LSHIFT] and self.dashes_left != 0:
+                    self.get_dash_input()
             else:
-                self.direction.x = 0
-            if keys[pg.K_SPACE] and self.on_ground:
-                self.jump()
-                self.create_jump_particles(self.rect.midbottom)
-            elif keys[pg.K_LSHIFT] and self.dashes_left != 0:
-                self.get_dash_input()
+                self.dash_duration -= 1
         else:
-            self.dash_duration -= 1
+            self.dead_move()
 
     def get_status(self):
         if self.direction.y < 0:
@@ -154,6 +167,51 @@ class Player(pg.sprite.Sprite):
             else:
                 self.status = 'idle'
 
+    def die(self):
+        self.is_dead = True
+        self.dash_duration = 0
+        self.dashes_left = 1
+        self.status = 'idle'
+        self.facing_right = True
+        self.on_ground = False
+        self.on_right = False
+        self.on_left = False
+        self.death_count += 1
+        self.image = self.dead_image
+
+    def dead_move(self):
+        if self.spawn_x == self.rect.topleft[0] and self.spawn_y == self.rect.topleft[1]:
+            self.revive()
+
+        if self.move_towards_speed_x == 0 and self.move_towards_speed_y == 0:
+            self.move_towards_speed_x = int(ceil(abs(self.spawn_x - self.rect.topleft[0]) / 20))
+            self.move_towards_speed_y = int(ceil(abs(self.spawn_y - self.rect.topleft[1]) / 20))
+
+        if abs(self.spawn_x - self.rect.topleft[0]) < self.move_towards_speed_x:
+            self.move_towards_speed_x = abs(self.spawn_x - self.rect.topleft[0])
+
+        if self.spawn_x < self.rect.topleft[0]:
+            self.direction.x = - self.move_towards_speed_x
+            self.image = pg.transform.flip(self.dead_image, True, False)
+        else:
+            self.direction.x = self.move_towards_speed_x
+
+        if abs(self.spawn_y - self.rect.topleft[1]) < self.move_towards_speed_y:
+            self.move_towards_speed_y = abs(self.spawn_y - self.rect.topleft[1])
+
+        if self.spawn_y < self.rect.topleft[1]:
+            self.direction.y = - self.move_towards_speed_y
+        else:
+            self.direction.y = self.move_towards_speed_y
+
+    def revive(self):
+        self.is_dead = False
+        self.move_towards_speed_x = 0
+        self.move_towards_speed_y = 0
+        self.direction.y = 0
+        self.frame_index = 0
+        self.image = self.animations_red['idle'][self.frame_index]
+
     def apply_gravity(self):
         if self.dash_duration == 0:
             self.direction.y += self.gravity
@@ -162,8 +220,11 @@ class Player(pg.sprite.Sprite):
         self.direction.y = self.jump_speed
         self.on_ground = False
 
-    def update(self):
+    def update(self, spawn_x, spawn_y):
+        self.spawn_x = spawn_x
+        self.spawn_y = spawn_y
         self.get_input()
-        self.get_status()
-        self.animate()
-        self.animate_run_particles()
+        if not self.is_dead:
+            self.get_status()
+            self.animate()
+            self.animate_run_particles()

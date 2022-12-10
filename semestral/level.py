@@ -192,7 +192,7 @@ class Level():
         self.vertical_movement_collision()  # moves player on Y axis and detects collision
         self.create_landing_particles()
         self.check_player_out_of_bounds()
-        print(self.player.sprite.death_count)
+
         self.tiles.draw(self.display_surface)  # draw level
         if not self.player.sprite.is_dead or True:
             self.player.draw(self.display_surface)  # draw player

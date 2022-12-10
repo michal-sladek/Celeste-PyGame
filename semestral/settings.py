@@ -4,12 +4,12 @@ level_map = [
     '           XXXX              ',
     '   P               XX        ',
     '  XX               XX       X',
-    '     XXX         XX        X ',
+    '      XXX        XX        X ',
     'X                XX   XXXXXXX',
     'XXXXXX  XX     XXXX          ',
     '                             ',
     '               XX      XXXXXX',
-    'XXXXXXXXXXXXXXXXXXXXXX      X']
+    'XXXXXXXXXXXXXXXXXXXXX       X']
 
 tile_size = 48
 screen_width = 1920

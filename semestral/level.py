@@ -207,10 +207,23 @@ class Level():
         tile_sprite = Tile(image, (x, y))
         self.decorations.add(tile_sprite)
 
+    def setup_level_spikes(self, orientation, x, y):
+        image = pg.image.load('textures/interactables/spike/var_1.png').convert_alpha()
+        if orientation == '2':
+            image = pg.transform.rotate(image, 90)
+        elif orientation == '3':
+            image = pg.transform.rotate(image, 180)
+        elif orientation == '4':
+            image = pg.transform.rotate(image, 270)
+
+        tile_sprite = Tile(image, (x, y))
+        self.spikes.add(tile_sprite)
+
     def setup_level(self):
         self.tiles = pg.sprite.Group()
         self.background_tiles = pg.sprite.Group()
         self.decorations = pg.sprite.Group()
+        self.spikes = pg.sprite.Group()
         self.player = pg.sprite.GroupSingle()
         self.exit = pg.sprite.GroupSingle()
 
@@ -226,6 +239,8 @@ class Level():
                     self.setup_level_background(row_idx, col_idx, x, y)
                 elif col == 'D':
                     self.setup_level_decorations(row_idx, col_idx, x ,y)
+                elif col in ['1', '2', '3', '4']:
+                    self.setup_level_spikes(col, x, y)
                 elif col == 'P':
                     self.spawn_x = x
                     self.spawn_y = y
@@ -259,6 +274,13 @@ class Level():
         else:
             self.world_shift_y = 0
 
+    def update_positions(self, shift_x, shift_y):
+        self.tiles.update(shift_x, shift_y)
+        self.background_tiles.update(shift_x, shift_y)
+        self.decorations.update(shift_x, shift_y)
+        self.spikes.update(shift_x, shift_y)
+        self.particle_sprite.update(shift_x, shift_y)
+
     def horizontal_movement_world_move(self):
         if game_screen_width > len(level_maps[self.current_level][0]) * tile_size:
             self.world_shift_x = 0
@@ -269,10 +291,7 @@ class Level():
             if self.top_left_corner_x + self.world_shift_x > 0:
                 self.world_shift_x = - self.top_left_corner_x
 
-        self.tiles.update(self.world_shift_x, 0)
-        self.background_tiles.update(self.world_shift_x, 0)
-        self.decorations.update(self.world_shift_x, 0)
-        self.particle_sprite.update(self.world_shift_x, 0)
+        self.update_positions(self.world_shift_x, 0)
         self.top_left_corner_x += self.world_shift_x
         self.spawn_x += self.world_shift_x
         self.exit.update(self.world_shift_x, 0)
@@ -309,10 +328,7 @@ class Level():
             if self.top_left_corner_y + self.world_shift_y > 0:
                 self.world_shift_y = - self.top_left_corner_y
 
-        self.tiles.update(0, self.world_shift_y)
-        self.background_tiles.update(0, self.world_shift_y)
-        self.decorations.update(0, self.world_shift_y)
-        self.particle_sprite.update(0, self.world_shift_y)
+        self.update_positions(0, self.world_shift_y)
         self.top_left_corner_y += self.world_shift_y
         self.spawn_y += self.world_shift_y
         self.exit.update(0, self.world_shift_y)
@@ -351,6 +367,14 @@ class Level():
             player.die()
             self.player_deaths += 1
 
+    def check_player_hit_spikes(self):
+        player = self.player.sprite
+        if not player.is_dead:
+            for sprite in self.spikes.sprites():
+                if sprite.rect.colliderect(player.rect):
+                    player.die()
+                    self.player_deaths += 1
+
     def run(self):
         self.player.update(self.spawn_x, self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
         self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
@@ -361,10 +385,12 @@ class Level():
         self.check_player_in_exit()
         self.create_landing_particles()
         self.check_player_out_of_bounds()
+        self.check_player_hit_spikes()
 
         self.tiles.draw(self.display_surface)  # draw level
         self.background_tiles.draw(self.display_surface)  # draw backgrounds
         self.decorations.draw(self.display_surface)  # draw decorations
+        self.spikes.draw(self.display_surface)  # draw spikes
         if not self.player.sprite.is_dead or True:
             self.player.draw(self.display_surface)  # draw player
         self.particle_sprite.draw(self.display_surface)  # draw particles

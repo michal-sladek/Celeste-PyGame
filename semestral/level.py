@@ -1,5 +1,5 @@
 import pygame as pg
-
+import random
 import settings
 from tiles import Tile
 from settings import *
@@ -79,21 +79,92 @@ class Level():
         else:
             pg.event.post(pg.event.Event(pg.QUIT))
 
+    def get_tile_neighbors(self, idx_x, idx_y, block_type):
+        neighbors = {'left': 0, 'top': 0, 'right': 0, 'bottom': 0}
+        level = level_maps[self.current_level]
+
+        if idx_x - 1 < 0:
+            neighbors['top'] = 1
+        elif level[idx_x - 1][idx_y] == block_type:
+            neighbors['top'] = 1
+        if idx_x + 1 == len(level):
+            neighbors['bottom'] = 1
+        elif level[idx_x + 1][idx_y] == block_type:
+            neighbors['bottom'] = 1
+        if idx_y - 1 < 0:
+            neighbors['left'] = 1
+        elif level[idx_x][idx_y - 1] == block_type:
+            neighbors['left'] = 1
+        if idx_y + 1 == len(level[0]):
+            neighbors['right'] = 1
+        elif level[idx_x][idx_y + 1] == block_type:
+            neighbors['right'] = 1
+
+        return neighbors
+
+    def setup_level_block(self, idx_x, idx_y, x, y):
+        neighbors = self.get_tile_neighbors(idx_x, idx_y, 'X')
+        sum = 0
+        for i in neighbors.values():
+            sum += i
+
+        image = pg.Surface
+        if sum == 0:
+            image = pg.image.load('textures/blocks/4_sided/var_1.png').convert_alpha()
+        elif sum == 1:
+            image = pg.image.load('textures/blocks/3_sided/var_1.png').convert_alpha()
+            if neighbors['top'] == 1:
+                image = pg.transform.rotate(image, 90)
+            elif neighbors['left'] == 1:
+                image = pg.transform.rotate(image, 180)
+            elif neighbors['bottom'] == 1:
+                image = pg.transform.rotate(image, 270)
+        elif sum == 2:
+            if neighbors['bottom'] == 1 and neighbors['top'] == 1:
+                image = pg.image.load('textures/blocks/2_sided/platform_var_1.png.png').convert_alpha()
+            elif neighbors['left'] == 1 and neighbors['right'] == 1:
+                image = pg.image.load('textures/blocks/2_sided/platform_var_1.png').convert_alpha()
+                image = pg.transform.rotate(image, 180)
+            else:
+                if random.randint(0, 5) == 4:
+                    image = pg.image.load('textures/blocks/2_sided/corner_var_2.png').convert_alpha()
+                else:
+                    image = pg.image.load('textures/blocks/2_sided/corner_var_1.png').convert_alpha()
+                if neighbors['bottom'] == 1 and neighbors['right'] == 1:
+                    image = pg.transform.rotate(image, 90)
+                elif neighbors['top'] == 1 and neighbors['right'] == 1:
+                    image = pg.transform.rotate(image, 180)
+                elif neighbors['top'] == 1 and neighbors['left'] == 1:
+                    image = pg.transform.rotate(image, 270)
+        elif sum == 3:
+            image = pg.image.load('textures/blocks/1_sided/var_1.png').convert_alpha()
+            if neighbors['right'] == 1 and neighbors['top'] == 1 and neighbors['left'] == 1:
+                image = pg.transform.rotate(image, 90)
+            elif neighbors['top'] == 1 and neighbors['left'] == 1 and neighbors['bottom'] == 1:
+                image = pg.transform.rotate(image, 180)
+            elif neighbors['bottom'] == 1 and neighbors['left'] == 1 and neighbors['right'] == 1:
+                image = pg.transform.rotate(image, 270)
+        else:
+            if random.randint(0, 3) == 3:
+                image = pg.image.load('textures/blocks/0_sided/var_2.png').convert_alpha()
+            else:
+                image = pg.image.load('textures/blocks/0_sided/var_1.png').convert_alpha()
+        tile_sprite = Tile(image, (x, y))
+        self.tiles.add(tile_sprite)
+
     def setup_level(self):
         self.tiles = pg.sprite.Group()
         self.player = pg.sprite.GroupSingle()
-        # self.transfer_player_to_new_level()
         self.exit = pg.sprite.GroupSingle()
 
         self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx()
 
-        for row_idx, row in enumerate(settings.level_maps[self.current_level]):
+        for row_idx, row in enumerate(level_maps[self.current_level]):
             for col_idx, col in enumerate(row):
                 x = self.top_left_corner_x + col_idx * tile_size
                 y = self.top_left_corner_y + row_idx * tile_size
                 if col == 'X':
-                    tile_sprite = Tile((x, y), tile_size)
-                    self.tiles.add(tile_sprite)
+                    self.setup_level_block(row_idx, col_idx, x, y)
                 elif col == 'P':
                     self.spawn_x = x
                     self.spawn_y = y
@@ -101,7 +172,7 @@ class Level():
                     self.player.add(player_sprite)
 
                 elif col == 'E':
-                    exit_tile = Tile((x, y), tile_size)
+                    exit_tile = Tile(pg.Surface((tile_size, tile_size)), (x, y))
                     self.exit.add(exit_tile)
 
     def scroll_x(self):
@@ -226,7 +297,6 @@ class Level():
         self.check_player_in_exit()
         self.create_landing_particles()
         self.check_player_out_of_bounds()
-        print(self.player_deaths)
 
         self.tiles.draw(self.display_surface)  # draw level
         if not self.player.sprite.is_dead or True:

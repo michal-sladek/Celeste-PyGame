@@ -1,17 +1,16 @@
 from support import import_folder
 
-
 level_maps = [[
     '                            X',
-    '  XXXXX              XX      ',
+    '  XXXXX      X       XX      ',
     '           XXXX              ',
-    '   P               XX        ',
-    '  XX               XX       X',
-    '      XXX        XX        X ',
-    'X                XX   XXXXXXX',
-    'XXXXXX  XX     XXXX   XXXXXXX',
-    '                          EXX',
-    '               XX      XXXXXX',
+    '   P         X    XXX        ',
+    '  XX              XXX       X',
+    '      XXX         XXX      X ',
+    'X                     XXXXXXX',
+    'XXXXXX  XX     XXXX     XXXXX',
+    'XXXXXXXXXXXXXXXXXX        EXX',
+    'XXXXXXXXXXXXXXXXX      XXXXXX',
     'XXXXXXXXXXXXXXXXXXXXX       X'],
    ['    E             ',
     '  XXXXX           ',

@@ -79,25 +79,25 @@ class Level():
         else:
             pg.event.post(pg.event.Event(pg.QUIT))
 
-    def get_tile_neighbors(self, idx_x, idx_y, block_type):
+    def get_tile_neighbors(self, idx_x, idx_y, block_types):
         neighbors = {'left': 0, 'top': 0, 'right': 0, 'bottom': 0}
         level = level_maps[self.current_level]
 
         if idx_x - 1 < 0:
             neighbors['top'] = 1
-        elif level[idx_x - 1][idx_y] == block_type:
+        elif level[idx_x - 1][idx_y] in block_types:
             neighbors['top'] = 1
         if idx_x + 1 == len(level):
             neighbors['bottom'] = 1
-        elif level[idx_x + 1][idx_y] == block_type:
+        elif level[idx_x + 1][idx_y] in block_types:
             neighbors['bottom'] = 1
         if idx_y - 1 < 0:
             neighbors['left'] = 1
-        elif level[idx_x][idx_y - 1] == block_type:
+        elif level[idx_x][idx_y - 1] in block_types:
             neighbors['left'] = 1
         if idx_y + 1 == len(level[0]):
             neighbors['right'] = 1
-        elif level[idx_x][idx_y + 1] == block_type:
+        elif level[idx_x][idx_y + 1] in block_types:
             neighbors['right'] = 1
 
         return neighbors
@@ -145,15 +145,72 @@ class Level():
             elif neighbors['bottom'] == 1 and neighbors['left'] == 1 and neighbors['right'] == 1:
                 image = pg.transform.rotate(image, 270)
         else:
-            if random.randint(0, 3) == 3:
+            if random.randint(0, 8) == 7:
                 image = pg.image.load('textures/blocks/0_sided/var_2.png').convert_alpha()
             else:
                 image = pg.image.load('textures/blocks/0_sided/var_1.png').convert_alpha()
         tile_sprite = Tile(image, (x, y))
         self.tiles.add(tile_sprite)
 
+    def setup_level_background(self, idx_x, idx_y, x, y):
+        neighbors = self.get_tile_neighbors(idx_x, idx_y, ['X', 'B'])
+        sum = 0
+        for i in neighbors.values():
+            sum += i
+
+        image = pg.Surface
+        if sum in [0, 3, 4] or (neighbors['left'] == 1 and neighbors['right'] == 1) or (neighbors['top'] == 1 and neighbors['bottom'] == 1):
+            tmp = random.randint(0, 5)
+            if tmp == 4:
+                image = pg.image.load('textures/background/full/var_3.png').convert_alpha()
+            elif tmp == 3:
+                image = pg.image.load('textures/background/full/var_2.png').convert_alpha()
+            else:
+                image = pg.image.load('textures/background/full/var_1.png').convert_alpha()
+        elif sum == 1:
+            image = pg.image.load('textures/background/corner/var_1.png').convert_alpha()
+            if neighbors['left'] == 1:
+                image = pg.transform.rotate(image, 270)
+        else:  # sum = 2
+            image = pg.image.load('textures/background/corner/var_1.png').convert_alpha()
+            if neighbors['top'] == 1 and neighbors['right'] == 1:
+                image = pg.transform.rotate(image, 90)
+            elif neighbors['top'] == 1 and neighbors['left'] == 1:
+                image = pg.transform.rotate(image, 180)
+            elif neighbors['left'] == 1 and neighbors['bottom'] == 1:
+                image = pg.transform.rotate(image, 270)
+
+        tile_sprite = Tile(image, (x, y))
+        self.background_tiles.add(tile_sprite)
+
+    def setup_level_decorations(self, idx_x, idx_y, x, y):
+        neighbors = self.get_tile_neighbors(idx_x, idx_y, 'D')
+        sum = 0
+        for i in neighbors.values():
+            sum += i
+
+        image = pg.Surface
+        if sum == 0:
+            tmp = random.randint(0, 2)
+            if tmp == 1:
+                image = pg.image.load('textures/decorations/plants/var_1.png').convert_alpha()
+            elif tmp == 2:
+                image = pg.image.load('textures/decorations/plants/var_1.png').convert_alpha()
+            else:
+                image = pg.image.load('textures/decorations/plants/var_1.png').convert_alpha()
+        elif sum == 1:
+            if neighbors['bottom'] == 1:
+                image = pg.image.load('textures/decorations/tree/top.png').convert_alpha()
+            else:
+                image = pg.image.load('textures/decorations/tree/bot.png').convert_alpha()
+
+        tile_sprite = Tile(image, (x, y))
+        self.decorations.add(tile_sprite)
+
     def setup_level(self):
         self.tiles = pg.sprite.Group()
+        self.background_tiles = pg.sprite.Group()
+        self.decorations = pg.sprite.Group()
         self.player = pg.sprite.GroupSingle()
         self.exit = pg.sprite.GroupSingle()
 
@@ -165,12 +222,15 @@ class Level():
                 y = self.top_left_corner_y + row_idx * tile_size
                 if col == 'X':
                     self.setup_level_block(row_idx, col_idx, x, y)
+                elif col == 'B':
+                    self.setup_level_background(row_idx, col_idx, x, y)
+                elif col == 'D':
+                    self.setup_level_decorations(row_idx, col_idx, x ,y)
                 elif col == 'P':
                     self.spawn_x = x
                     self.spawn_y = y
                     player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
-
                 elif col == 'E':
                     exit_tile = Tile(pg.Surface((tile_size, tile_size)), (x, y))
                     self.exit.add(exit_tile)
@@ -210,6 +270,8 @@ class Level():
                 self.world_shift_x = - self.top_left_corner_x
 
         self.tiles.update(self.world_shift_x, 0)
+        self.background_tiles.update(self.world_shift_x, 0)
+        self.decorations.update(self.world_shift_x, 0)
         self.particle_sprite.update(self.world_shift_x, 0)
         self.top_left_corner_x += self.world_shift_x
         self.spawn_x += self.world_shift_x
@@ -248,6 +310,8 @@ class Level():
                 self.world_shift_y = - self.top_left_corner_y
 
         self.tiles.update(0, self.world_shift_y)
+        self.background_tiles.update(0, self.world_shift_y)
+        self.decorations.update(0, self.world_shift_y)
         self.particle_sprite.update(0, self.world_shift_y)
         self.top_left_corner_y += self.world_shift_y
         self.spawn_y += self.world_shift_y
@@ -299,6 +363,8 @@ class Level():
         self.check_player_out_of_bounds()
 
         self.tiles.draw(self.display_surface)  # draw level
+        self.background_tiles.draw(self.display_surface)  # draw backgrounds
+        self.decorations.draw(self.display_surface)  # draw decorations
         if not self.player.sprite.is_dead or True:
             self.player.draw(self.display_surface)  # draw player
         self.particle_sprite.draw(self.display_surface)  # draw particles

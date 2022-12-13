@@ -1,4 +1,7 @@
-level_map = [
+from support import import_folder
+
+
+level_maps = [[
     '                            X',
     '  XXXXX              XX      ',
     '           XXXX              ',
@@ -6,10 +9,40 @@ level_map = [
     '  XX               XX       X',
     '      XXX        XX        X ',
     'X                XX   XXXXXXX',
-    'XXXXXX  XX     XXXX          ',
-    '                             ',
+    'XXXXXX  XX     XXXX   XXXXXXX',
+    '                          EXX',
     '               XX      XXXXXX',
-    'XXXXXXXXXXXXXXXXXXXXX       X']
+    'XXXXXXXXXXXXXXXXXXXXX       X'],
+   ['    E             ',
+    '  XXXXX           ',
+    '           XXXX   ',
+    '                  ',
+    '  XX              ',
+    '      XXX        X',
+    'X                X',
+    'XXXXXX  XX     XXX',
+    '                  ',
+    '               XX ',
+    'XX    xx        XX',
+    '                  ',
+    '  XX              ',
+    '      XXX   P    X',
+    'X        XXXXXXXXX'],
+    ['                            X',
+     '  XXXXX              XX      ',
+     '           XXXX              ',
+     '   P               XX        ',
+     '  XX               XX       X',
+     '      XXX        XX        X ',
+     'X                XX   XXXXXXX',
+     'XXXXXX  XX     XXXX          ',
+     '                             ',
+     '               XX      XXXXXX',
+     'XXXXXX  XXX   XXXXXXX       X',
+     'XXXXXX  XX     XXXX          ',
+     '         XXX              XXX',
+     '               XX          EX',
+     'XXXXXXXXXXXXXXXXXXXXX   XXXXX']]
 
 tile_size = 48
 screen_width = 1920

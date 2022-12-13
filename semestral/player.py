@@ -41,7 +41,6 @@ class Player(pg.sprite.Sprite):
         self.is_dead = False
         self.move_towards_speed_x = 0
         self.move_towards_speed_y = 0
-        self.death_count = 0
         self.dead_image = pg.image.load('textures/character_general/ghost.png')
 
     def import_character_assets(self):
@@ -176,7 +175,6 @@ class Player(pg.sprite.Sprite):
         self.on_ground = False
         self.on_right = False
         self.on_left = False
-        self.death_count += 1
         self.image = self.dead_image
 
     def dead_move(self):

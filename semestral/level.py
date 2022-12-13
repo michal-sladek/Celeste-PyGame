@@ -1,5 +1,6 @@
 import pygame as pg
 
+import settings
 from tiles import Tile
 from settings import *
 from player import Player
@@ -7,16 +8,18 @@ from static_particles import StaticParticleEffect
 
 
 class Level():
-    def __init__(self, level_data, surface):
+    def __init__(self, level, surface):
         self.display_surface = surface
         self.top_left_corner_x = 0
         self.top_left_corner_y = 0
         self.spawn_x = 0
         self.spawn_y = 0
-        self.setup_level(level_data)
+        self.current_level = level
+        self.setup_level()
         self.world_shift_x = 0
         self.world_shift_y = 0
         self.current_x = 0
+        self.player_deaths = 0
 
         # particles
         self.particle_sprite = pg.sprite.GroupSingle()
@@ -37,8 +40,10 @@ class Level():
             fall_dust_particle = StaticParticleEffect(self.player.sprite.rect.midbottom, 'land')
             self.particle_sprite.add(fall_dust_particle)
 
-    def calculate_level_idx(self, layout):
-        for row_idx, row in enumerate(layout):
+    def calculate_level_idx(self):
+        level_map = level_maps[self.current_level]
+
+        for row_idx, row in enumerate(level_map):
             for col_idx, col in enumerate(row):
                 if col == 'P':
                     x = int(game_screen_width / 2) - col_idx * tile_size - int(tile_size / 2)
@@ -59,25 +64,45 @@ class Level():
 
                     return x, y
 
-    def setup_level(self, layout):
+    def transfer_player_to_new_level(self):
+        if self.current_level != 0:
+            deaths = self.player.sprite.death_count
+            self.player = pg.sprite.GroupSingle()
+            self.player.sprite.death_count = deaths
+        else:
+            self.player = pg.sprite.GroupSingle()
+
+    def swap_to_next_level(self):
+        self.current_level += 1
+        if self.current_level < len(level_maps):
+            self.setup_level()
+        else:
+            pg.event.post(pg.event.Event(pg.QUIT))
+
+    def setup_level(self):
         self.tiles = pg.sprite.Group()
         self.player = pg.sprite.GroupSingle()
+        # self.transfer_player_to_new_level()
+        self.exit = pg.sprite.GroupSingle()
 
-        self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx(level_map)
+        self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx()
 
-        for row_idx, row in enumerate(layout):
+        for row_idx, row in enumerate(settings.level_maps[self.current_level]):
             for col_idx, col in enumerate(row):
                 x = self.top_left_corner_x + col_idx * tile_size
                 y = self.top_left_corner_y + row_idx * tile_size
                 if col == 'X':
                     tile_sprite = Tile((x, y), tile_size)
                     self.tiles.add(tile_sprite)
-                if col == 'P':
+                elif col == 'P':
                     self.spawn_x = x
                     self.spawn_y = y
-                    print("spawn defined as: ", x, y)
                     player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
+
+                elif col == 'E':
+                    exit_tile = Tile((x, y), tile_size)
+                    self.exit.add(exit_tile)
 
     def scroll_x(self):
         player = self.player.sprite
@@ -104,11 +129,11 @@ class Level():
             self.world_shift_y = 0
 
     def horizontal_movement_world_move(self):
-        if game_screen_width > len(level_map[0]) * tile_size:
+        if game_screen_width > len(level_maps[self.current_level][0]) * tile_size:
             self.world_shift_x = 0
         elif self.world_shift_x < 0:
-            if - self.top_left_corner_x + game_screen_width - self.world_shift_x > len(level_map[0]) * tile_size:
-                self.world_shift_x = - self.top_left_corner_x + game_screen_width - len(level_map[0]) * tile_size
+            if - self.top_left_corner_x + game_screen_width - self.world_shift_x > len(level_maps[self.current_level][0]) * tile_size:
+                self.world_shift_x = - self.top_left_corner_x + game_screen_width - len(level_maps[self.current_level][0]) * tile_size
         elif self.world_shift_x > 0:
             if self.top_left_corner_x + self.world_shift_x > 0:
                 self.world_shift_x = - self.top_left_corner_x
@@ -117,10 +142,11 @@ class Level():
         self.particle_sprite.update(self.world_shift_x, 0)
         self.top_left_corner_x += self.world_shift_x
         self.spawn_x += self.world_shift_x
+        self.exit.update(self.world_shift_x, 0)
 
     def horizontal_movement_collision(self):
         player = self.player.sprite
-        self.horizontal_movement_world_move()  # testing
+        self.horizontal_movement_world_move()
         player.rect.x += player.direction.x + self.world_shift_x
 
         if not player.is_dead:
@@ -141,19 +167,20 @@ class Level():
                 player.on_right = False
 
     def vertical_movement_world_move(self):
-        if game_screen_height > len(level_map) * tile_size:
+        if game_screen_height > len(level_maps[self.current_level]) * tile_size:
             self.world_shift_y = 0
         elif self.world_shift_y < 0:
-            if - self.top_left_corner_y + game_screen_height - self.world_shift_y > len(level_map) * tile_size:
-                self.world_shift_y = - self.top_left_corner_y + game_screen_height - len(level_map) * tile_size
+            if - self.top_left_corner_y + game_screen_height - self.world_shift_y > len(level_maps[self.current_level]) * tile_size:
+                self.world_shift_y = - self.top_left_corner_y + game_screen_height - len(level_maps[self.current_level]) * tile_size
         elif self.world_shift_y > 0:
             if self.top_left_corner_y + self.world_shift_y > 0:
                 self.world_shift_y = - self.top_left_corner_y
 
-        self.tiles.update(self.world_shift_y, 0)
-        self.particle_sprite.update(self.world_shift_y, 0)
+        self.tiles.update(0, self.world_shift_y)
+        self.particle_sprite.update(0, self.world_shift_y)
         self.top_left_corner_y += self.world_shift_y
         self.spawn_y += self.world_shift_y
+        self.exit.update(0, self.world_shift_y)
 
     def vertical_movement_collision(self):
         player = self.player.sprite
@@ -177,11 +204,17 @@ class Level():
         if player.on_ground and player.direction.y < 0 or player.direction.y > 1:
             player.on_ground = False
 
+    def check_player_in_exit(self):
+        if self.exit.sprite.rect.colliderect(self.player.sprite.rect):
+            self.swap_to_next_level()
+
     def check_player_out_of_bounds(self):
         player = self.player.sprite
-        if player.rect.midright[0] < 0 or player.rect.midleft[0] > game_screen_width or \
-                player.rect.midbottom[1] < 0 or player.rect.midtop[1] > game_screen_height:
+        if not self.player.sprite.is_dead and \
+               (player.rect.midright[0] < 0 or player.rect.midleft[0] > game_screen_width or
+                player.rect.midbottom[1] < 0 or player.rect.midtop[1] > game_screen_height):
             player.die()
+            self.player_deaths += 1
 
     def run(self):
         self.player.update(self.spawn_x, self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
@@ -190,8 +223,10 @@ class Level():
         self.horizontal_movement_collision()  # moves player on X axis and detects collision
         self.get_player_on_ground()
         self.vertical_movement_collision()  # moves player on Y axis and detects collision
+        self.check_player_in_exit()
         self.create_landing_particles()
         self.check_player_out_of_bounds()
+        print(self.player_deaths)
 
         self.tiles.draw(self.display_surface)  # draw level
         if not self.player.sprite.is_dead or True:

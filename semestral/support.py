@@ -1,6 +1,6 @@
-from os import walk
+from os import walk, scandir
 import pygame as pg
-from settings import *
+import settings as st
 
 
 def import_folder(path):
@@ -14,4 +14,13 @@ def import_folder(path):
 
     return surface_list
 
+def import_levels():
+    count = 0
+    for path in scandir('levels'):
+        if path.is_file():
+            count += 1
 
+    for i in range(count):
+        with open('levels/level' + str(i + 1) + '.txt') as f:
+            lines = [line.rstrip('\n') for line in f]
+            st.level_maps.append(lines)

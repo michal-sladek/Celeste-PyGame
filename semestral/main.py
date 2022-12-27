@@ -3,10 +3,14 @@ import sys
 import settings as st
 from level import Level
 from menu import Menu
+from support import import_levels
 
 
 pg.init()
+st.init_levels()
+import_levels()
 st.init_menu_global()
+
 
 screen = pg.display.set_mode((st.screen_width, st.screen_height), pg.FULLSCREEN)
 game_screen = pg.Surface((st.game_screen_width, st.game_screen_height))

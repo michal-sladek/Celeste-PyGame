@@ -2,7 +2,7 @@ import pygame as pg
 import random
 import settings
 from tiles import Tile
-from settings import *
+import settings as st
 from player import Player
 from static_particles import StaticParticleEffect
 
@@ -41,24 +41,24 @@ class Level():
             self.particle_sprite.add(fall_dust_particle)
 
     def calculate_level_idx(self):
-        level_map = level_maps[self.current_level]
+        level_map = st.level_maps[self.current_level]
 
         for row_idx, row in enumerate(level_map):
             for col_idx, col in enumerate(row):
                 if col == 'P':
-                    x = int(game_screen_width / 2) - col_idx * tile_size - int(tile_size / 2)
-                    if game_screen_width > len(level_map[0]) * tile_size:
-                        x = int(game_screen_width / 2 - len(level_map[0]) / 2 * tile_size)
-                    elif - x + game_screen_width > len(level_map[0]) * tile_size:
-                        x = - (len(level_map[0]) * tile_size - game_screen_width)
+                    x = int(st.game_screen_width / 2) - col_idx * st.tile_size - int(st.tile_size / 2)
+                    if st.game_screen_width > len(level_map[0]) * st.tile_size:
+                        x = int(st.game_screen_width / 2 - len(level_map[0]) / 2 * st.tile_size)
+                    elif - x + st.game_screen_width > len(level_map[0]) * st.tile_size:
+                        x = - (len(level_map[0]) * st.tile_size - st.game_screen_width)
                     elif x > 0:
                         x = 0
 
-                    y = int(game_screen_height / 2) - row_idx * tile_size - int(tile_size / 2)
-                    if game_screen_height > len(level_map) * tile_size:
-                        y = int(game_screen_height / 2 - len(level_map) / 2 * tile_size)
-                    elif - y + game_screen_height > len(level_map) * tile_size:
-                        y = - (len(level_map) * tile_size - game_screen_height)
+                    y = int(st.game_screen_height / 2) - row_idx * st.tile_size - int(st.tile_size / 2)
+                    if st.game_screen_height > len(level_map) * st.tile_size:
+                        y = int(st.game_screen_height / 2 - len(level_map) / 2 * st.tile_size)
+                    elif - y + st.game_screen_height > len(level_map) * st.tile_size:
+                        y = - (len(level_map) * st.tile_size - st.game_screen_height)
                     elif y > 0:
                         y = 0
 
@@ -74,14 +74,14 @@ class Level():
 
     def swap_to_next_level(self):
         self.current_level += 1
-        if self.current_level < len(level_maps):
+        if self.current_level < len(st.level_maps):
             self.setup_level()
         else:
             pg.event.post(pg.event.Event(pg.QUIT))
 
     def get_tile_neighbors(self, idx_x, idx_y, block_types):
         neighbors = {'left': 0, 'top': 0, 'right': 0, 'bottom': 0}
-        level = level_maps[self.current_level]
+        level = st.level_maps[self.current_level]
 
         if idx_x - 1 < 0:
             neighbors['top'] = 1
@@ -227,10 +227,10 @@ class Level():
 
         self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx()
 
-        for row_idx, row in enumerate(level_maps[self.current_level]):
+        for row_idx, row in enumerate(st.level_maps[self.current_level]):
             for col_idx, col in enumerate(row):
-                x = self.top_left_corner_x + col_idx * tile_size
-                y = self.top_left_corner_y + row_idx * tile_size
+                x = self.top_left_corner_x + col_idx * st.tile_size
+                y = self.top_left_corner_y + row_idx * st.tile_size
                 if col == 'X':
                     self.setup_level_block(row_idx, col_idx, x, y)
                 elif col == 'B':
@@ -245,7 +245,7 @@ class Level():
                     player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
                 elif col == 'E':
-                    exit_tile = Tile(pg.Surface((tile_size, tile_size)), (x, y))
+                    exit_tile = Tile(pg.Surface((st.tile_size, st.tile_size)), (x, y))
                     self.exit.add(exit_tile)
 
     def scroll_x(self):
@@ -253,9 +253,9 @@ class Level():
         player_x = player.rect.centerx
         direction_x = player.direction.x
 
-        if player_x < 2 * game_screen_width / 5 and direction_x < 0:
+        if player_x < 2 * st.game_screen_width / 5 and direction_x < 0:
             self.world_shift_x = - direction_x
-        elif player_x > 3 / 5 * game_screen_width and direction_x > 0:
+        elif player_x > 3 / 5 * st.game_screen_width and direction_x > 0:
             self.world_shift_x = - direction_x
         else:
             self.world_shift_x = 0
@@ -265,9 +265,9 @@ class Level():
         player_y = player.rect.centery
         direction_y = player.direction.y
 
-        if player_y < game_screen_height / 3 and direction_y < 0:
+        if player_y < st.game_screen_height / 3 and direction_y < 0:
             self.world_shift_y = - direction_y
-        elif player_y > 2 / 3 * game_screen_height and player.direction.y > 0:
+        elif player_y > 2 / 3 * st.game_screen_height and player.direction.y > 0:
             self.world_shift_y = - direction_y
         else:
             self.world_shift_y = 0
@@ -280,11 +280,11 @@ class Level():
         self.particle_sprite.update(shift_x, shift_y)
 
     def horizontal_movement_world_move(self):
-        if game_screen_width > len(level_maps[self.current_level][0]) * tile_size:
+        if st.game_screen_width > len(st.level_maps[self.current_level][0]) * st.tile_size:
             self.world_shift_x = 0
         elif self.world_shift_x < 0:
-            if - self.top_left_corner_x + game_screen_width - self.world_shift_x > len(level_maps[self.current_level][0]) * tile_size:
-                self.world_shift_x = - self.top_left_corner_x + game_screen_width - len(level_maps[self.current_level][0]) * tile_size
+            if - self.top_left_corner_x + st.game_screen_width - self.world_shift_x > len(st.level_maps[self.current_level][0]) * st.tile_size:
+                self.world_shift_x = - self.top_left_corner_x + st.game_screen_width - len(st.level_maps[self.current_level][0]) * st.tile_size
         elif self.world_shift_x > 0:
             if self.top_left_corner_x + self.world_shift_x > 0:
                 self.world_shift_x = - self.top_left_corner_x
@@ -317,11 +317,11 @@ class Level():
                 player.on_right = False
 
     def vertical_movement_world_move(self):
-        if game_screen_height > len(level_maps[self.current_level]) * tile_size:
+        if st.game_screen_height > len(st.level_maps[self.current_level]) * st.tile_size:
             self.world_shift_y = 0
         elif self.world_shift_y < 0:
-            if - self.top_left_corner_y + game_screen_height - self.world_shift_y > len(level_maps[self.current_level]) * tile_size:
-                self.world_shift_y = - self.top_left_corner_y + game_screen_height - len(level_maps[self.current_level]) * tile_size
+            if - self.top_left_corner_y + st.game_screen_height - self.world_shift_y > len(st.level_maps[self.current_level]) * st.tile_size:
+                self.world_shift_y = - self.top_left_corner_y + st.game_screen_height - len(st.level_maps[self.current_level]) * st.tile_size
         elif self.world_shift_y > 0:
             if self.top_left_corner_y + self.world_shift_y > 0:
                 self.world_shift_y = - self.top_left_corner_y
@@ -360,8 +360,8 @@ class Level():
     def check_player_out_of_bounds(self):
         player = self.player.sprite
         if not self.player.sprite.is_dead and \
-               (player.rect.midright[0] < 0 or player.rect.midleft[0] > game_screen_width or
-                player.rect.midbottom[1] < 0 or player.rect.midtop[1] > game_screen_height):
+               (player.rect.midright[0] < 0 or player.rect.midleft[0] > st.game_screen_width or
+                player.rect.midbottom[1] < 0 or player.rect.midtop[1] > st.game_screen_height):
             player.die()
             self.player_deaths += 1
 

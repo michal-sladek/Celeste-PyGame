@@ -1,26 +1,34 @@
 import pygame as pg
 import sys
-from settings import *
+import settings as st
 from level import Level
+from menu import Menu
 
 
 pg.init()
-screen = pg.display.set_mode((screen_width, screen_height), pg.FULLSCREEN)
-game_screen = pg.Surface((game_screen_width, game_screen_height))
+st.init_menu_global()
+
+screen = pg.display.set_mode((st.screen_width, st.screen_height), pg.FULLSCREEN)
+game_screen = pg.Surface((st.game_screen_width, st.game_screen_height))
 clock = pg.time.Clock()
 level = Level(0, game_screen)
+menu = Menu(game_screen)
 
 foreground = pg.image.load('textures/foreground.png').convert()
 screen.blit(foreground, (0, 0))
 
 while True:
-    for event in pg.event.get():
+    st.events = pg.event.get()
+    for event in st.events:
         if event.type == pg.QUIT:
             pg.quit()
             sys.exit()
 
     game_screen.fill('black')
-    level.run()
+    if st.menu:
+        menu.run()
+    else:
+        level.run()
     screen.blit(game_screen, (534, 138))
 
     pg.display.update()

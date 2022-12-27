@@ -1,5 +1,6 @@
 import pygame as pg
 from support import import_folder
+import settings as st
 from math import ceil
 
 
@@ -129,8 +130,11 @@ class Player(pg.sprite.Sprite):
 
     def get_input(self):
         if not self.is_dead:
+            keys = pg.key.get_pressed()
+            if keys[pg.K_ESCAPE]:
+                st.menu = True
+                st.menu_buttons = ['continue', 'exit game']
             if self.dash_duration == 0:
-                keys = pg.key.get_pressed()
                 if keys[pg.K_RIGHT]:
                     self.direction.x = self.speed
                     self.facing_right = True

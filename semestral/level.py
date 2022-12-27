@@ -194,10 +194,8 @@ class Level():
             tmp = random.randint(0, 2)
             if tmp == 1:
                 image = pg.image.load('textures/decorations/plants/var_1.png').convert_alpha()
-            elif tmp == 2:
-                image = pg.image.load('textures/decorations/plants/var_1.png').convert_alpha()
             else:
-                image = pg.image.load('textures/decorations/plants/var_1.png').convert_alpha()
+                image = pg.image.load('textures/decorations/plants/var_2.png').convert_alpha()
         elif sum == 1:
             if neighbors['bottom'] == 1:
                 image = pg.image.load('textures/decorations/tree/top.png').convert_alpha()

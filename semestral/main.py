@@ -11,7 +11,6 @@ st.init_levels()
 import_levels()
 st.init_menu_global()
 
-
 screen = pg.display.set_mode((st.screen_width, st.screen_height), pg.FULLSCREEN)
 game_screen = pg.Surface((st.game_screen_width, st.game_screen_height))
 clock = pg.time.Clock()
@@ -30,7 +29,7 @@ while True:
 
     game_screen.fill('black')
     if st.menu:
-        menu.run()
+        menu.run(level)
     else:
         level.run()
     screen.blit(game_screen, (534, 138))

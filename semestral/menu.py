@@ -1,6 +1,7 @@
 from tiles import Tile
 import pygame as pg
 import settings as st
+from math import trunc
 
 
 class Menu():
@@ -11,10 +12,20 @@ class Menu():
 
     def get_sprites(self):
         self.buttons = {}
-        types = ['new game', 'load game', 'continue', 'exit game', 'logo', 'press enter']
+        self.numbers = {}
+        self.other = {}
 
-        for i in types:
+        types_buttons = ['new game', 'load game', 'continue', 'exit game', 'logo', 'press enter', 'deaths', 'time']
+        for i in types_buttons:
             self.buttons[i] = pg.image.load('textures/text/' + i + '.png').convert_alpha()
+
+        types_numbers = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
+        for i in types_numbers:
+            self.numbers[i] = pg.image.load('textures/numbers/' + i + '.png').convert_alpha()
+
+        types_other = ['point', 'colon']
+        for i in types_other:
+            self.other[i] = pg.image.load('textures/other/' + i + '.png').convert_alpha()
 
     def get_button_functionality(self, button):
         if button == 'continue':
@@ -52,7 +63,69 @@ class Menu():
                     else:
                         self.highlighted_index = 0
 
-    def render(self):
+    def render_number(self, xy, sprites, number):
+        str_number = str(number)
+        for i in str_number:
+            if i == '.':
+                num = Tile(self.other['point'], xy)
+                xy = (xy[0] + self.other['point'].get_width() + 6, xy[1])
+            else:
+                num = Tile(self.numbers[i], xy)
+                xy = (xy[0] + self.numbers[i].get_width() + 6, xy[1])
+            sprites.add(num)
+
+        return xy
+
+    def turn_numtime_into_dict(self, number):
+        number = number / 60  # 60 fps -> we get seconds
+        result = {}
+
+        result['H'] = str(int(trunc(number / 3600)))
+        number = number % 3600
+        result['M'] = str(int(trunc(number / 60)))
+        number = number % 60
+        result['S'] = str(round(number, 2))
+
+        return result
+
+    def render_time(self, xy, sprites, number):
+        time = self.turn_numtime_into_dict(number)
+
+        if int(time['H']) > 0 and int(time['M']) < 10:
+            time['M'] = '0' + time['M']
+        if int(time['M']) > 0 and int(trunc(float(time['S']))) < 10:
+            time['S'] = '0' + time['S']
+        if len(time['S']) == 3:
+            time['S'] = time['S'] + '00'
+        if len(time['S']) == 4:
+            time['S'] = time['S'] + '0'
+
+        for i in ['H', 'M', 'S']:
+            if int(trunc(float(time[i]))) != 0:
+                xy = self.render_number(xy, sprites, time[i])
+                if i != 'S':
+                    colon = Tile(self.other['colon'], xy)
+                    sprites.add(colon)
+                    xy = (xy[0] + 6 + self.other['colon'].get_width(), xy[1])
+
+    def render_info(self, level):
+        sprites = pg.sprite.Group()
+
+        deaths_xy = (50, st.game_screen_height - 100 - 2 * self.buttons['deaths'].get_height())
+        deaths = Tile(self.buttons['deaths'], deaths_xy)
+        sprites.add(deaths)
+        deaths_xy = (deaths_xy[0] + self.buttons['deaths'].get_width() + 6 * 5, deaths_xy[1])
+        self.render_number(deaths_xy, sprites, level.player_deaths)
+
+        time_xy = (50, st.game_screen_height - 50 - self.buttons['time'].get_height())
+        time = Tile(self.buttons['time'], time_xy)
+        sprites.add(time)
+        time_xy = (time_xy[0] + self.buttons['time'].get_width() + 6 * 5, time_xy[1])
+        self.render_time(time_xy, sprites, level.time)
+
+        sprites.draw(self.display_surface)
+
+    def render(self, level):
         logo_x = st.game_screen_width/2 - self.buttons['logo'].get_width()/2
         logo_sprite = Tile(self.buttons['logo'], (logo_x, logo_x/2))
         logo_group = pg.sprite.GroupSingle()
@@ -73,6 +146,9 @@ class Menu():
             button_group.add(button_sprite)
             button_group.draw(self.display_surface)
 
-    def run(self):
+        if 'exit game' in st.menu_buttons:
+            self.render_info(level)
+
+    def run(self, level):
         self.get_input()
-        self.render()
+        self.render(level)

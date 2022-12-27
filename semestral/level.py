@@ -20,6 +20,7 @@ class Level():
         self.world_shift_y = 0
         self.current_x = 0
         self.player_deaths = 0
+        self.time = 0
 
         # particles
         self.particle_sprite = pg.sprite.GroupSingle()
@@ -64,20 +65,13 @@ class Level():
 
                     return x, y
 
-    def transfer_player_to_new_level(self):
-        if self.current_level != 0:
-            deaths = self.player.sprite.death_count
-            self.player = pg.sprite.GroupSingle()
-            self.player.sprite.death_count = deaths
-        else:
-            self.player = pg.sprite.GroupSingle()
-
     def swap_to_next_level(self):
         self.current_level += 1
         if self.current_level < len(st.level_maps):
             self.setup_level()
         else:
-            pg.event.post(pg.event.Event(pg.QUIT))
+            st.menu = True
+            st.menu_buttons = ['exit game']
 
     def get_tile_neighbors(self, idx_x, idx_y, block_types):
         neighbors = {'left': 0, 'top': 0, 'right': 0, 'bottom': 0}
@@ -359,7 +353,7 @@ class Level():
 
     def check_player_out_of_bounds(self):
         player = self.player.sprite
-        if not self.player.sprite.is_dead and \
+        if not player.is_dead and \
                (player.rect.midright[0] < 0 or player.rect.midleft[0] > st.game_screen_width or
                 player.rect.midbottom[1] < 0 or player.rect.midtop[1] > st.game_screen_height):
             player.die()
@@ -369,7 +363,7 @@ class Level():
         player = self.player.sprite
         if not player.is_dead:
             for sprite in self.spikes.sprites():
-                if sprite.rect.colliderect(player.rect):
+                if sprite.rect.colliderect(player.rect) and not player.is_dead:
                     player.die()
                     self.player_deaths += 1
 
@@ -392,3 +386,5 @@ class Level():
         if not self.player.sprite.is_dead or True:
             self.player.draw(self.display_surface)  # draw player
         self.particle_sprite.draw(self.display_surface)  # draw particles
+
+        self.time += 1

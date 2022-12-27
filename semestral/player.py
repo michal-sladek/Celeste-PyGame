@@ -131,9 +131,11 @@ class Player(pg.sprite.Sprite):
     def get_input(self):
         if not self.is_dead:
             keys = pg.key.get_pressed()
-            if keys[pg.K_ESCAPE]:
-                st.menu = True
-                st.menu_buttons = ['continue', 'exit game']
+            for event in st.events:
+                if event.type == pg.KEYDOWN:
+                    if event.key == pg.K_ESCAPE:
+                        st.menu = True
+                        st.menu_buttons = ['continue', 'exit game']
             if self.dash_duration == 0:
                 if keys[pg.K_RIGHT]:
                     self.direction.x = self.speed

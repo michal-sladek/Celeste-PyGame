@@ -34,7 +34,7 @@ class Menu():
         elif button == 'exit game':
             pg.event.post(pg.event.Event(pg.QUIT))
         elif button == 'press enter':
-            st.menu_buttons = ['new game', 'load game']
+            st.menu_buttons = ['new game', 'load game', 'exit game']
         elif button == 'new game':
             #TODO
             self.highlighted_index = 0
@@ -98,7 +98,7 @@ class Menu():
         if len(time['S']) == 3:
             time['S'] = time['S'] + '00'
         if len(time['S']) == 4:
-            time['S'] = time['S'] + '0'
+            time['S'] = time['S'] + '0' # TODO this is wrong
 
         for i in ['H', 'M', 'S']:
             if int(trunc(float(time[i]))) != 0:
@@ -137,16 +137,15 @@ class Menu():
             button_y = logo_x + self.buttons['logo'].get_height()
             button_y += i * (self.buttons[st.menu_buttons[i]].get_height() + 50)
             if i == self.highlighted_index:
-                size_x = self.buttons[st.menu_buttons[i]].get_width() + 20
                 size_y = self.buttons[st.menu_buttons[i]].get_height() + 20
-                rectangle = pg.Rect(button_x-10, button_y-10, size_x, size_y)
+                rectangle = pg.Rect(200, button_y-10, st.game_screen_width-400, size_y)
                 pg.draw.rect(self.display_surface, 'red', rectangle, 5)
             button_sprite = Tile(self.buttons[st.menu_buttons[i]], (button_x, button_y))
             button_group = pg.sprite.GroupSingle()
             button_group.add(button_sprite)
             button_group.draw(self.display_surface)
 
-        if 'exit game' in st.menu_buttons:
+        if 'exit game' in st.menu_buttons and ('continue' in st.menu_buttons or len(st.menu_buttons) == 1):
             self.render_info(level)
 
     def run(self, level):

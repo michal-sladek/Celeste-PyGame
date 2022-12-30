@@ -163,7 +163,9 @@ class Level():
                 image = pg.image.load('textures/background/full/var_1.png').convert_alpha()
         elif sum == 1:
             image = pg.image.load('textures/background/corner/var_1.png').convert_alpha()
-            if neighbors['left'] == 1:
+            if neighbors['top'] == 1:
+                image = pg.transform.rotate(image, 180)
+            elif neighbors['left'] == 1:
                 image = pg.transform.rotate(image, 270)
         else:  # sum = 2
             image = pg.image.load('textures/background/corner/var_1.png').convert_alpha()

@@ -9,6 +9,8 @@ class Menu():
         self.display_surface = surface
         self.get_sprites()
         self.highlighted_index = 0
+        self.menu_move_cooldown = 0
+        self.joysticks = [pg.joystick.Joystick(i) for i in range(pg.joystick.get_count())]
 
     def get_sprites(self):
         self.buttons = {}
@@ -47,23 +49,63 @@ class Menu():
             st.load_save = True
             st.menu = False
 
-    def get_input(self):
+    def get_UP_event(self):
+        for event in st.events:
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_UP:
+                    return True
+            if event.type == pg.JOYAXISMOTION:
+                if event.axis == 1 and event.value <= -0.5:
+                    return True
+        return False
+
+    def get_DOWN_event(self):
+        for event in st.events:
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_DOWN:
+                    return True
+            if event.type == pg.JOYAXISMOTION:
+                if event.axis == 1 and event.value >= 0.5:
+                    return True
+        return False
+
+    def get_ESC_event(self):
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_ESCAPE:
-                    st.menu = False
-                elif event.key == pg.K_RETURN:
-                    self.get_button_functionality(st.menu_buttons[self.highlighted_index])
-                elif event.key == pg.K_UP:
-                    if self.highlighted_index != 0:
-                        self.highlighted_index -= 1
-                    else:
-                        self.highlighted_index = len(st.menu_buttons) - 1
-                elif event.key == pg.K_DOWN:
-                    if self.highlighted_index != len(st.menu_buttons) - 1:
-                        self.highlighted_index += 1
-                    else:
-                        self.highlighted_index = 0
+                    return True
+            if event.type == pg.JOYBUTTONDOWN:
+                if event.button == 7:
+                    return True
+        return False
+
+    def get_ENTER_event(self):
+        for event in st.events:
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_RETURN:
+                    return True
+            if event.type == pg.JOYBUTTONDOWN:
+                if event.button == 0:
+                    return True
+        return False
+
+    def get_input(self):
+        if self.get_ESC_event():
+            st.menu = False
+        elif self.get_ENTER_event():
+            self.get_button_functionality(st.menu_buttons[self.highlighted_index])
+        elif self.get_UP_event() and self.menu_move_cooldown == 0:
+            self.menu_move_cooldown = 12
+            if self.highlighted_index != 0:
+                self.highlighted_index -= 1
+            else:
+                self.highlighted_index = len(st.menu_buttons) - 1
+        elif self.get_DOWN_event() and self.menu_move_cooldown == 0:
+            self.menu_move_cooldown = 12
+            if self.highlighted_index != len(st.menu_buttons) - 1:
+                self.highlighted_index += 1
+            else:
+                self.highlighted_index = 0
 
     def render_number(self, xy, sprites, number):
         str_number = str(number)
@@ -156,3 +198,5 @@ class Menu():
 
         if st.menu == False:
             self.highlighted_index = 0
+        if self.menu_move_cooldown != 0:
+            self.menu_move_cooldown -= 1

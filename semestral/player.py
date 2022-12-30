@@ -7,6 +7,7 @@ from math import ceil
 class Player(pg.sprite.Sprite):
     def __init__(self, pos, surface, create_jump_particles):
         super().__init__()
+        self.joysticks = [pg.joystick.Joystick(i) for i in range(pg.joystick.get_count())]
         self.import_character_assets()
         self.frame_index = 0
         self.animation_speed = 0.15
@@ -91,24 +92,80 @@ class Player(pg.sprite.Sprite):
                 pos = self.rect.bottomright - pg.math.Vector2(6, 12)
                 self.display_surface.blit(pg.transform.flip(particle, True, False), pos)
 
+    def get_ESC_pressed(self):
+        for event in st.events:
+            if event.type == pg.KEYDOWN:
+                if event.key == pg.K_ESCAPE:
+                    return True
+            if event.type == pg.JOYBUTTONDOWN:
+                if event.button == 7:
+                    return True
+        return False
+
+    def get_SPACE_pressed(self, keys):
+        if keys[pg.K_SPACE]:
+            return True
+        for event in st.events:
+            if event.type == pg.JOYBUTTONDOWN:
+                if event.button == 0:
+                    return True
+        return False
+
+    def get_SHIFT_pressed(self, keys):
+        if keys[pg.K_LSHIFT]:
+            return True
+        for event in st.events:
+            if event.type == pg.JOYBUTTONDOWN:
+                if event.button == 1:
+                    return True
+        return False
+
+    def get_RIGHT_pressed(self, keys):
+        if keys[pg.K_RIGHT]:
+            return True
+        if pg.joystick.Joystick(0).get_axis(0) >= 0.5:
+            return True
+        return False
+
+    def get_LEFT_pressed(self, keys):
+        if keys[pg.K_LEFT]:
+            return True
+        if pg.joystick.Joystick(0).get_axis(0) <= -0.5:
+            return True
+        return False
+
+    def get_UP_pressed(self, keys):
+        if keys[pg.K_UP]:
+            return True
+        if pg.joystick.Joystick(0).get_axis(1) <= -0.5:
+            return True
+        return False
+
+    def get_DOWN_pressed(self, keys):
+        if keys[pg.K_DOWN]:
+            return True
+        if pg.joystick.Joystick(0).get_axis(1) >= 0.5:
+            return True
+        return False
+
     def get_dash_input(self):
         keys = pg.key.get_pressed()
 
-        if keys[pg.K_UP]:
-            if keys[pg.K_LEFT]:
+        if self.get_UP_pressed(keys):
+            if self.get_LEFT_pressed(keys):
                 self.direction.x = - 11
                 self.direction.y = - 11
-            elif keys[pg.K_RIGHT]:
+            elif self.get_RIGHT_pressed(keys):
                 self.direction.x = 11
                 self.direction.y = - 11
             else:
                 self.direction.x = 0
                 self.direction.y = - 14  # as - 2 * speed it gives too much momentum
-        elif keys[pg.K_DOWN]:
-            if keys[pg.K_LEFT]:
+        elif self.get_DOWN_pressed(keys):
+            if self.get_LEFT_pressed(keys):
                 self.direction.x = - 11
                 self.direction.y = 11
-            elif keys[pg.K_RIGHT]:
+            elif self.get_RIGHT_pressed(keys):
                 self.direction.x = 11
                 self.direction.y = 11
             else:
@@ -116,7 +173,7 @@ class Player(pg.sprite.Sprite):
                 self.direction.y = 2 * self.speed
         else:
             self.direction.y = 0
-            if keys[pg.K_LEFT]:
+            if self.get_LEFT_pressed(keys):
                 self.direction.x = - 2 * self.speed
             else:
                 if self.facing_right:
@@ -131,24 +188,22 @@ class Player(pg.sprite.Sprite):
     def get_input(self):
         if not self.is_dead:
             keys = pg.key.get_pressed()
-            for event in st.events:
-                if event.type == pg.KEYDOWN:
-                    if event.key == pg.K_ESCAPE:
-                        st.menu = True
-                        st.menu_buttons = ['continue', 'exit game']
+            if self.get_ESC_pressed():
+                st.menu_buttons = ['continue', 'exit game']
+                st.menu = True
             if self.dash_duration == 0:
-                if keys[pg.K_RIGHT]:
+                if self.get_RIGHT_pressed(keys):
                     self.direction.x = self.speed
                     self.facing_right = True
-                elif keys[pg.K_LEFT]:
+                elif self.get_LEFT_pressed(keys):
                     self.direction.x = - self.speed
                     self.facing_right = False
                 else:
                     self.direction.x = 0
-                if keys[pg.K_SPACE] and self.on_ground:
+                if self.get_SPACE_pressed(keys) and self.on_ground:
                     self.jump()
                     self.create_jump_particles(self.rect.midbottom)
-                elif keys[pg.K_LSHIFT] and self.dashes_left != 0:
+                elif self.get_SHIFT_pressed(keys) and self.dashes_left != 0:
                     self.get_dash_input()
             else:
                 self.dash_duration -= 1

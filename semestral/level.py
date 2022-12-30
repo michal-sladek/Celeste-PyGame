@@ -160,7 +160,7 @@ class Level():
 
         image = pg.Surface
         if sum in [0, 3, 4] or (neighbors['left'] == 1 and neighbors['right'] == 1) or (neighbors['top'] == 1 and neighbors['bottom'] == 1):
-            tmp = random.randint(0, 5)
+            tmp = random.randint(0, 10)
             if tmp == 4:
                 image = pg.image.load('textures/background/full/var_3.png').convert_alpha()
             elif tmp == 3:

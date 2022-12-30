@@ -48,6 +48,12 @@ class Level():
             for col_idx, col in enumerate(row):
                 if col == 'P':
                     x = int(st.game_screen_width / 2) - col_idx * st.tile_size - int(st.tile_size / 2)
+                    y = int(st.game_screen_height / 2) - row_idx * st.tile_size - int(st.tile_size / 2)
+                    if st.load_save == True:
+                        x = st.save_file['top_left_corner_x']
+                        y = st.save_file['top_left_corner_y']
+                        return x, y
+
                     if st.game_screen_width > len(level_map[0]) * st.tile_size:
                         x = int(st.game_screen_width / 2 - len(level_map[0]) / 2 * st.tile_size)
                     elif - x + st.game_screen_width > len(level_map[0]) * st.tile_size:
@@ -55,7 +61,6 @@ class Level():
                     elif x > 0:
                         x = 0
 
-                    y = int(st.game_screen_height / 2) - row_idx * st.tile_size - int(st.tile_size / 2)
                     if st.game_screen_height > len(level_map) * st.tile_size:
                         y = int(st.game_screen_height / 2 - len(level_map) / 2 * st.tile_size)
                     elif - y + st.game_screen_height > len(level_map) * st.tile_size:
@@ -71,6 +76,7 @@ class Level():
             self.setup_level()
         else:
             st.menu = True
+            self.save_game(1)
             st.menu_buttons = ['exit game']
 
     def get_tile_neighbors(self, idx_x, idx_y, block_types):
@@ -220,7 +226,10 @@ class Level():
         self.spikes = pg.sprite.Group()
         self.player = pg.sprite.GroupSingle()
         self.exit = pg.sprite.GroupSingle()
-
+        if st.load_save == True:
+            self.time = st.save_file['time']
+            self.player_deaths = st.save_file['player_deaths']
+            self.current_level = st.save_file['current_level']
         self.top_left_corner_x, self.top_left_corner_y = self.calculate_level_idx()
 
         for row_idx, row in enumerate(st.level_maps[self.current_level]):
@@ -232,12 +241,15 @@ class Level():
                 elif col == 'B':
                     self.setup_level_background(row_idx, col_idx, x, y)
                 elif col == 'D':
-                    self.setup_level_decorations(row_idx, col_idx, x ,y)
+                    self.setup_level_decorations(row_idx, col_idx, x, y)
                 elif col in ['1', '2', '3', '4']:
                     self.setup_level_spikes(col, x, y)
                 elif col == 'P':
                     self.spawn_x = x
                     self.spawn_y = y
+                    if st.load_save == True:
+                        x = st.save_file['player_x']
+                        y = st.save_file['player_y']
                     player_sprite = Player((x, y), self.display_surface, self.create_jump_particles)
                     self.player.add(player_sprite)
                 elif col == 'E':
@@ -369,7 +381,24 @@ class Level():
                     player.die()
                     self.player_deaths += 1
 
+    def save_game(self, empty):
+        strn = 'current_level='+str(self.current_level)+'\n'
+        strn += 'player_deaths='+str(self.player_deaths)+'\n'
+        strn += 'time='+str(self.time)+'\n'
+        strn += 'player_x='+str(self.player.sprite.rect.topleft[0])+'\n'
+        strn += 'player_y='+str(self.player.sprite.rect.topleft[1])+'\n'
+        strn += 'top_left_corner_x='+str(self.top_left_corner_x)+'\n'
+        strn += 'top_left_corner_y='+str(self.top_left_corner_y)+'\n'
+        strn += 'empty='+str(empty)
+
+        f = open('save/save_file.txt', "w")
+        f.write(strn)
+        f.close()
+
     def run(self):
+        if st.load_save == True:
+            self.setup_level()
+            st.load_save = False
         self.player.update(self.spawn_x, self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
         self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
         self.scroll_y()  # determines if player is on the border and moves the whole level instead of the player
@@ -390,3 +419,6 @@ class Level():
         self.particle_sprite.draw(self.display_surface)  # draw particles
 
         self.time += 1
+
+        if self.time % 20 == 0:
+            self.save_game(0)

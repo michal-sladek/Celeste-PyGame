@@ -15,7 +15,7 @@ class Menu():
         self.numbers = {}
         self.other = {}
 
-        types_buttons = ['new game', 'load game', 'continue', 'exit game', 'logo', 'press enter', 'deaths', 'time']
+        types_buttons = ['new game', 'load game', 'load game unavailable', 'continue', 'exit game', 'logo', 'press enter', 'deaths', 'time']
         for i in types_buttons:
             self.buttons[i] = pg.image.load('textures/text/' + i + '.png').convert_alpha()
 
@@ -29,26 +29,28 @@ class Menu():
 
     def get_button_functionality(self, button):
         if button == 'continue':
-            self.highlighted_index = 0
             st.menu = False
         elif button == 'exit game':
             pg.event.post(pg.event.Event(pg.QUIT))
         elif button == 'press enter':
-            st.menu_buttons = ['new game', 'load game', 'exit game']
+            st.menu_buttons = ['new game']
+            if st.save_file['empty'] == 1:
+                st.menu_buttons.append('load game unavailable')
+            else:
+                st.menu_buttons.append('load game')
+            st.menu_buttons.append('exit game')
+
         elif button == 'new game':
-            #TODO
-            self.highlighted_index = 0
+            st.load_save = False
             st.menu = False
         elif button == 'load game':
-            #TODO
-            self.highlighted_index = 0
+            st.load_save = True
             st.menu = False
 
     def get_input(self):
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_ESCAPE:
-                    self.highlighted_index = 0
                     st.menu = False
                 elif event.key == pg.K_RETURN:
                     self.get_button_functionality(st.menu_buttons[self.highlighted_index])
@@ -98,7 +100,7 @@ class Menu():
         if len(time['S']) == 3:
             time['S'] = time['S'] + '00'
         if len(time['S']) == 4:
-            time['S'] = time['S'] + '0' # TODO this is wrong
+            time['S'] = time['S'] + '0' # TODO i think this is wrong
 
         for i in ['H', 'M', 'S']:
             if int(trunc(float(time[i]))) != 0:
@@ -151,3 +153,6 @@ class Menu():
     def run(self, level):
         self.get_input()
         self.render(level)
+
+        if st.menu == False:
+            self.highlighted_index = 0

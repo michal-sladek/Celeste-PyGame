@@ -15,3 +15,9 @@ def init_menu_global():
     menu_buttons = ['press enter']
     global events
     events = []
+    global load_save
+    load_save = False
+    global save_file
+    save_file = {}
+    global save_exists
+    save_exists = False

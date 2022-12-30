@@ -3,7 +3,7 @@ import sys
 import settings as st
 from level import Level
 from menu import Menu
-from support import import_levels
+from support import import_levels, import_save_file
 
 
 pg.init()
@@ -15,6 +15,7 @@ screen = pg.display.set_mode((st.screen_width, st.screen_height), pg.FULLSCREEN)
 game_screen = pg.Surface((st.game_screen_width, st.game_screen_height))
 clock = pg.time.Clock()
 level = Level(0, game_screen)
+import_save_file()
 menu = Menu(game_screen)
 
 foreground = pg.image.load('textures/foreground.png').convert()

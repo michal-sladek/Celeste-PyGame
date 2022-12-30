@@ -24,3 +24,10 @@ def import_levels():
         with open('levels/level' + str(i + 1) + '.txt') as f:
             lines = [line.rstrip('\n') for line in f]
             st.level_maps.append(lines)
+
+def import_save_file():
+    with open('save/save_file.txt') as f:
+        lines = f.readlines()
+        for line in lines:
+            line = line.strip()
+            st.save_file[line[:line.find('=')]] = int(float(line[(line.find('=')+1):]))

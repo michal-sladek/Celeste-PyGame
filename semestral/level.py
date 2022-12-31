@@ -1,7 +1,7 @@
 import pygame as pg
 import random
 import settings
-from tiles import Tile
+from tiles import *
 import settings as st
 from player import Player
 from static_particles import StaticParticleEffect
@@ -21,10 +21,12 @@ class Level():
         self.current_x = 0
         self.player_deaths = 0
         self.time = 0
+        self.wind_tiles = WindTiles(surface)
 
         # particles
         self.particle_sprite = pg.sprite.GroupSingle()
         self.player_on_ground = False
+        self.snow_tiles = SnowTiles(surface)
 
     def create_jump_particles(self, pos):
         jump_particle_sprite = StaticParticleEffect(pos, 'jump')
@@ -292,6 +294,8 @@ class Level():
         self.decorations.update(shift_x, shift_y)
         self.spikes.update(shift_x, shift_y)
         self.particle_sprite.update(shift_x, shift_y)
+        self.wind_tiles.update(shift_x, shift_y)
+        self.snow_tiles.update(shift_x, shift_y)
 
     def horizontal_movement_world_move(self):
         if st.game_screen_width > len(st.level_maps[self.current_level][0]) * st.tile_size:
@@ -405,6 +409,8 @@ class Level():
         if st.load_save == True:
             self.setup_level()
             st.load_save = False
+        self.wind_tiles.run()
+        self.snow_tiles.run()
         self.player.update(self.spawn_x, self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
         self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
         self.scroll_y()  # determines if player is on the border and moves the whole level instead of the player
@@ -417,6 +423,7 @@ class Level():
         self.check_player_out_of_bounds()
         self.check_player_hit_spikes()
 
+        self.wind_tiles.draw()
         self.tiles.draw(self.display_surface)  # draw level
         self.background_tiles.draw(self.display_surface)  # draw backgrounds
         self.decorations.draw(self.display_surface)  # draw decorations
@@ -424,6 +431,7 @@ class Level():
         if not self.player.sprite.is_dead or True:
             self.player.draw(self.display_surface)  # draw player
         self.particle_sprite.draw(self.display_surface)  # draw particles
+        self.snow_tiles.draw()
 
         self.time += 1
 

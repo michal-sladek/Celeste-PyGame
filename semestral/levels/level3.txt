@@ -28,7 +28,7 @@ XXXXXXX   BBXXX      BB D BBBXXX
 XXXX3     B 3XXXX4  2XXXXXXXXXXX
 XXXX    D    X3       BBBXXXXXXX
 BB      D    3    B     BBBXXXXX
-BPD    XXXX       B      BBBXXXX
-XXXX   BBBB       BB       BXXXX
-XXXX   BBB       BB         3XXX
-XXX     BB      BBBB         XXX
+BPD    XXXX       BB     BBBXXXX
+XXXX   BBBB     DBBB       BXXXX
+XXXX   BBB      XXXXX       3XXX
+XXX     BB     BBBBBB        XXX

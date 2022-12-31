@@ -123,28 +123,28 @@ class Player(pg.sprite.Sprite):
     def get_RIGHT_pressed(self, keys):
         if keys[pg.K_RIGHT]:
             return True
-        if pg.joystick.Joystick(0).get_axis(0) >= 0.5:
+        if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(0) >= 0.5:
             return True
         return False
 
     def get_LEFT_pressed(self, keys):
         if keys[pg.K_LEFT]:
             return True
-        if pg.joystick.Joystick(0).get_axis(0) <= -0.5:
+        if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(0) <= -0.5:
             return True
         return False
 
     def get_UP_pressed(self, keys):
         if keys[pg.K_UP]:
             return True
-        if pg.joystick.Joystick(0).get_axis(1) <= -0.5:
+        if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(1) <= -0.5:
             return True
         return False
 
     def get_DOWN_pressed(self, keys):
         if keys[pg.K_DOWN]:
             return True
-        if pg.joystick.Joystick(0).get_axis(1) >= 0.5:
+        if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(1) >= 0.5:
             return True
         return False
 
@@ -280,6 +280,7 @@ class Player(pg.sprite.Sprite):
         self.on_ground = False
 
     def update(self, spawn_x, spawn_y):
+        self.joysticks = [pg.joystick.Joystick(i) for i in range(pg.joystick.get_count())]
         self.spawn_x = spawn_x
         self.spawn_y = spawn_y
         self.get_input()

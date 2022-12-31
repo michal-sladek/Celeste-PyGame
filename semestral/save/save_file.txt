@@ -1,8 +1,8 @@
-current_level=1
-player_deaths=2
-time=1240
-player_x=290
-player_y=618
-top_left_corner_x=-1550.0
+current_level=0
+player_deaths=3
+time=2860
+player_x=373
+player_y=714
+top_left_corner_x=-155.0
 top_left_corner_y=-156.0
 empty=0

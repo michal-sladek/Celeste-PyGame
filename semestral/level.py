@@ -30,6 +30,12 @@ class Level():
         jump_particle_sprite = StaticParticleEffect(pos, 'jump')
         self.particle_sprite.add(jump_particle_sprite)
 
+    def create_dash_particles(self):
+        if self.player.sprite.dash_duration >= 3 and not self.particle_sprite.sprites():
+            dash_particle = StaticParticleEffect(self.player.sprite.rect.midbottom, 'dash')
+            dash_particle.animation_speed = 0.1
+            self.particle_sprite.add(dash_particle)
+
     def get_player_on_ground(self):
         if self.player.sprite.on_ground:
             self.player_on_ground = True
@@ -407,6 +413,7 @@ class Level():
         self.vertical_movement_collision()  # moves player on Y axis and detects collision
         self.check_player_in_exit()
         self.create_landing_particles()
+        self.create_dash_particles()
         self.check_player_out_of_bounds()
         self.check_player_hit_spikes()
 

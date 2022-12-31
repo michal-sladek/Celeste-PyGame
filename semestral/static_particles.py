@@ -6,10 +6,7 @@ class StaticParticleEffect(pg.sprite.Sprite):
         super().__init__()
         self.frame_index = 0
         self.animation_speed = 0.2
-        if type == 'jump':
-            self.frames = import_folder('textures/particles/jump')
-        if type == 'land':
-            self.frames = import_folder('textures/particles/land')
+        self.frames = import_folder('textures/particles/'+type)
         self.image = self.frames[self.frame_index]
         self.rect = self.image.get_rect(midbottom=pos)
 

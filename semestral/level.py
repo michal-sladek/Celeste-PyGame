@@ -14,6 +14,7 @@ class Level:
     """
     Responsible for handling everything related to the level that is being played on.
     """
+
     def __init__(self, level, surface):
         self.display_surface = surface
         self.top_left_corner_x = 0
@@ -43,31 +44,15 @@ class Level:
         jump_particle_sprite = StaticParticleEffect(pos, 'jump')
         self.particle_sprite.add(jump_particle_sprite)
 
-    def create_dash_particles(self):
+    def create_other_particles(self):
         """
-        Creates dash particles and adds them to particles.
+        Creates dash or landing particles and adds them to particles.
         :return: None
         """
         if self.player.sprite.dash_duration > 0 and not self.particle_sprite.sprites():
             dash_particle = StaticParticleEffect(self.player.sprite.rect.midbottom, 'dash')
             dash_particle.animation_speed = 0.1
             self.particle_sprite.add(dash_particle)
-
-    def get_player_on_ground(self):
-        """
-        Simple function to return if player is on the ground or not.
-        :return: True if player is on the ground, False otherwise
-        """
-        if self.player.sprite.on_ground:
-            self.player_on_ground = True
-        else:
-            self.player_on_ground = False
-
-    def create_landing_particles(self):
-        """
-        Creates landing particles and adds them to particles.
-        :return: None
-        """
         if not self.player_on_ground and self.player.sprite.on_ground and not self.particle_sprite.sprites():
             fall_dust_particle = StaticParticleEffect(self.player.sprite.rect.midbottom, 'land')
             self.particle_sprite.add(fall_dust_particle)
@@ -109,20 +94,6 @@ class Level:
                     return x, y
         return 0, 0
 
-    def swap_to_next_level(self):
-        """
-        Re-renders the level to the next one, if player finishes one level.
-        Also ends game loop if there are no more levels to load.
-        :return: None
-        """
-        self.current_level += 1
-        if self.current_level < len(st.level_maps):
-            self.setup_level()
-        else:
-            st.menu = True
-            self.save_game(1)
-            st.menu_buttons = ['exit game']
-
     def get_tile_neighbors(self, idx_x, idx_y, block_types):
         """
         Finds if a certain tile has neighboring tiles of block_types types.
@@ -153,6 +124,46 @@ class Level:
 
         return neighbors
 
+    def setup_level_block_helper1(self, neighbors):
+        """
+        Helper function to setup_level_block that aims to lower the branch count.
+        :param neighbors: neighbors of currently looked at block
+        :return: loaded image for this block
+        """
+        image = pg.Surface
+        if neighbors['bottom'] == 1 and neighbors['top'] == 1:
+            image = pg.image.load('textures/blocks/2_sided/platform_var_1.png.png').convert_alpha()
+        elif neighbors['left'] == 1 and neighbors['right'] == 1:
+            image = pg.image.load('textures/blocks/2_sided/platform_var_1.png').convert_alpha()
+            image = pg.transform.rotate(image, 180)
+        else:
+            if random.randint(0, 5) == 4:
+                image = pg.image.load('textures/blocks/2_sided/corner_var_2.png').convert_alpha()
+            else:
+                image = pg.image.load('textures/blocks/2_sided/corner_var_1.png').convert_alpha()
+            if neighbors['bottom'] == 1 and neighbors['right'] == 1:
+                image = pg.transform.rotate(image, 90)
+            elif neighbors['top'] == 1 and neighbors['right'] == 1:
+                image = pg.transform.rotate(image, 180)
+            elif neighbors['top'] == 1 and neighbors['left'] == 1:
+                image = pg.transform.rotate(image, 270)
+        return image
+
+    def setup_level_block_helper2(self, neighbors):
+        """
+        Helper function to setup_level_block that aims to lower the branch count.
+        :param neighbors: neighbors of currently looked at block
+        :return: loaded image for this block
+        """
+        image = pg.image.load('textures/blocks/1_sided/var_1.png').convert_alpha()
+        if neighbors['right'] == 1 and neighbors['top'] == 1 and neighbors['left'] == 1:
+            image = pg.transform.rotate(image, 90)
+        elif neighbors['top'] == 1 and neighbors['left'] == 1 and neighbors['bottom'] == 1:
+            image = pg.transform.rotate(image, 180)
+        elif neighbors['bottom'] == 1 and neighbors['left'] == 1 and neighbors['right'] == 1:
+            image = pg.transform.rotate(image, 270)
+        return image
+
     def setup_level_block(self, idx_x, idx_y, x, y):
         """
         Sets up the textures of blocks of the level from the char array.
@@ -179,30 +190,9 @@ class Level:
             elif neighbors['bottom'] == 1:
                 image = pg.transform.rotate(image, 270)
         elif result == 2:
-            if neighbors['bottom'] == 1 and neighbors['top'] == 1:
-                image = pg.image.load('textures/blocks/2_sided/platform_var_1.png.png').convert_alpha()
-            elif neighbors['left'] == 1 and neighbors['right'] == 1:
-                image = pg.image.load('textures/blocks/2_sided/platform_var_1.png').convert_alpha()
-                image = pg.transform.rotate(image, 180)
-            else:
-                if random.randint(0, 5) == 4:
-                    image = pg.image.load('textures/blocks/2_sided/corner_var_2.png').convert_alpha()
-                else:
-                    image = pg.image.load('textures/blocks/2_sided/corner_var_1.png').convert_alpha()
-                if neighbors['bottom'] == 1 and neighbors['right'] == 1:
-                    image = pg.transform.rotate(image, 90)
-                elif neighbors['top'] == 1 and neighbors['right'] == 1:
-                    image = pg.transform.rotate(image, 180)
-                elif neighbors['top'] == 1 and neighbors['left'] == 1:
-                    image = pg.transform.rotate(image, 270)
+            image = self.setup_level_block_helper1(neighbors)
         elif result == 3:
-            image = pg.image.load('textures/blocks/1_sided/var_1.png').convert_alpha()
-            if neighbors['right'] == 1 and neighbors['top'] == 1 and neighbors['left'] == 1:
-                image = pg.transform.rotate(image, 90)
-            elif neighbors['top'] == 1 and neighbors['left'] == 1 and neighbors['bottom'] == 1:
-                image = pg.transform.rotate(image, 180)
-            elif neighbors['bottom'] == 1 and neighbors['left'] == 1 and neighbors['right'] == 1:
-                image = pg.transform.rotate(image, 270)
+            image = self.setup_level_block_helper2(neighbors)
         else:
             if random.randint(0, 8) == 7:
                 image = pg.image.load('textures/blocks/0_sided/var_2.png').convert_alpha()
@@ -226,7 +216,8 @@ class Level:
             result += i
 
         image = pg.Surface
-        if result in [0, 3, 4] or (neighbors['left'] == 1 and neighbors['right'] == 1) or (neighbors['top'] == 1 and neighbors['bottom'] == 1):
+        if result in [0, 3, 4] or (neighbors['left'] == 1 and neighbors['right'] == 1) or (
+                neighbors['top'] == 1 and neighbors['bottom'] == 1):
             tmp = random.randint(0, 10)
             if tmp == 4:
                 image = pg.image.load('textures/background/full/var_3.png').convert_alpha()
@@ -343,7 +334,7 @@ class Level:
                     exit_tile = Tile(pg.Surface((st.tile_size, st.tile_size)), (x, y))
                     self.exit.add(exit_tile)
 
-    def scroll_x(self):
+    def __scroll_x(self):
         """
         Determines if the player is close enough to screen border on the X axis
         in order to trigger the level to scroll.
@@ -360,7 +351,7 @@ class Level:
         else:
             self.world_shift_x = 0
 
-    def scroll_y(self):
+    def __scroll_y(self):
         """
         Determines if the player is close enough to screen border on the Y axis
         in order to trigger the level to scroll
@@ -401,8 +392,10 @@ class Level:
         if st.game_screen_width > len(st.level_maps[self.current_level][0]) * st.tile_size:
             self.world_shift_x = 0
         elif self.world_shift_x < 0:
-            if - self.top_left_corner_x + st.game_screen_width - self.world_shift_x > len(st.level_maps[self.current_level][0]) * st.tile_size:
-                self.world_shift_x = - self.top_left_corner_x + st.game_screen_width - len(st.level_maps[self.current_level][0]) * st.tile_size
+            if - self.top_left_corner_x + st.game_screen_width - self.world_shift_x > len(
+                    st.level_maps[self.current_level][0]) * st.tile_size:
+                self.world_shift_x = - self.top_left_corner_x + st.game_screen_width - len(
+                    st.level_maps[self.current_level][0]) * st.tile_size
         elif self.world_shift_x > 0:
             if self.top_left_corner_x + self.world_shift_x > 0:
                 self.world_shift_x = - self.top_left_corner_x
@@ -448,8 +441,10 @@ class Level:
         if st.game_screen_height > len(st.level_maps[self.current_level]) * st.tile_size:
             self.world_shift_y = 0
         elif self.world_shift_y < 0:
-            if - self.top_left_corner_y + st.game_screen_height - self.world_shift_y > len(st.level_maps[self.current_level]) * st.tile_size:
-                self.world_shift_y = - self.top_left_corner_y + st.game_screen_height - len(st.level_maps[self.current_level]) * st.tile_size
+            if - self.top_left_corner_y + st.game_screen_height - self.world_shift_y > len(
+                    st.level_maps[self.current_level]) * st.tile_size:
+                self.world_shift_y = - self.top_left_corner_y + st.game_screen_height - len(
+                    st.level_maps[self.current_level]) * st.tile_size
         elif self.world_shift_y > 0:
             if self.top_left_corner_y + self.world_shift_y > 0:
                 self.world_shift_y = - self.top_left_corner_y
@@ -465,6 +460,11 @@ class Level:
         This makes it so the player cannot simply fall through objects.
         :return: None
         """
+        if self.player.sprite.on_ground:
+            self.player_on_ground = True
+        else:
+            self.player_on_ground = False
+
         player = self.player.sprite
         if not player.is_dead:
             player.apply_gravity()
@@ -486,37 +486,37 @@ class Level:
         if player.on_ground and player.direction.y < 0 or player.direction.y > 1:
             player.on_ground = False
 
+    def check_player_death(self):
+        """
+        Checks for player being out of the level or hitting spikes, in which case the player dies.
+        :return: None
+        """
+        player = self.player.sprite
+        if not player.is_dead and \
+                (player.rect.midright[0] < 0 or player.rect.midleft[0] > st.game_screen_width or
+                 player.rect.midbottom[1] < 0 or player.rect.midtop[1] > st.game_screen_height):
+            player.die()
+            self.player_deaths += 1
+
+        if not player.is_dead:
+            for sprite in self.spikes.sprites():
+                if sprite.rect.colliderect(player.rect) and not player.is_dead:
+                    player.die()
+                    self.player_deaths += 1
+
     def check_player_in_exit(self):
         """
         Checks if player has reached the exit, in which case it triggers the next level to load.
         :return: None
         """
         if self.exit.sprite.rect.colliderect(self.player.sprite.rect):
-            self.swap_to_next_level()
-
-    def check_player_out_of_bounds(self):
-        """
-        Checks for player being out of the level, in which case the player dies.
-        :return: None
-        """
-        player = self.player.sprite
-        if not player.is_dead and \
-               (player.rect.midright[0] < 0 or player.rect.midleft[0] > st.game_screen_width or
-                player.rect.midbottom[1] < 0 or player.rect.midtop[1] > st.game_screen_height):
-            player.die()
-            self.player_deaths += 1
-
-    def check_player_hit_spikes(self):
-        """
-        Checks if the player collided with spikes, in which case the player dies.
-        :return: None
-        """
-        player = self.player.sprite
-        if not player.is_dead:
-            for sprite in self.spikes.sprites():
-                if sprite.rect.colliderect(player.rect) and not player.is_dead:
-                    player.die()
-                    self.player_deaths += 1
+            self.current_level += 1
+            if self.current_level < len(st.level_maps):
+                self.setup_level()
+            else:
+                st.menu = True
+                self.save_game(1)
+                st.menu_buttons = ['exit game']
 
     def save_game(self, empty):
         """
@@ -526,14 +526,14 @@ class Level:
         1 otherwise.
         :return: None
         """
-        strn = 'current_level='+str(self.current_level)+'\n'
-        strn += 'player_deaths='+str(self.player_deaths)+'\n'
-        strn += 'time='+str(self.time)+'\n'
-        strn += 'player_x='+str(self.player.sprite.rect.topleft[0])+'\n'
-        strn += 'player_y='+str(self.player.sprite.rect.topleft[1])+'\n'
-        strn += 'top_left_corner_x='+str(self.top_left_corner_x)+'\n'
-        strn += 'top_left_corner_y='+str(self.top_left_corner_y)+'\n'
-        strn += 'empty='+str(empty)
+        strn = 'current_level=' + str(self.current_level) + '\n'
+        strn += 'player_deaths=' + str(self.player_deaths) + '\n'
+        strn += 'time=' + str(self.time) + '\n'
+        strn += 'player_x=' + str(self.player.sprite.rect.topleft[0]) + '\n'
+        strn += 'player_y=' + str(self.player.sprite.rect.topleft[1]) + '\n'
+        strn += 'top_left_corner_x=' + str(self.top_left_corner_x) + '\n'
+        strn += 'top_left_corner_y=' + str(self.top_left_corner_y) + '\n'
+        strn += 'empty=' + str(empty)
 
         with open('save/save_file.txt', "w", encoding="utf-8") as f:
             f.write(strn)
@@ -549,17 +549,15 @@ class Level:
             st.load_save = False
         self.wind_tiles.run()
         self.snow_tiles.run()
-        self.player.update(self.spawn_x, self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
-        self.scroll_x()  # determines if player is on the border and moves the whole level instead of the player
-        self.scroll_y()  # determines if player is on the border and moves the whole level instead of the player
+        self.player.update(self.spawn_x,
+                           self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
+        self.__scroll_x()  # determines if player is on the border and moves the whole level instead of the player
+        self.__scroll_y()  # determines if player is on the border and moves the whole level instead of the player
         self.horizontal_movement_collision()  # moves player on X axis and detects collision
-        self.get_player_on_ground()
         self.vertical_movement_collision()  # moves player on Y axis and detects collision
         self.check_player_in_exit()
-        self.create_landing_particles()
-        self.create_dash_particles()
-        self.check_player_out_of_bounds()
-        self.check_player_hit_spikes()
+        self.create_other_particles()
+        self.check_player_death()
 
         self.wind_tiles.draw()
         self.tiles.draw(self.display_surface)  # draw level

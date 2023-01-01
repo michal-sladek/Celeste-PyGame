@@ -107,7 +107,7 @@ class Level:
                         y = 0
 
                     return x, y
-        return 0,0
+        return 0, 0
 
     def swap_to_next_level(self):
         """
@@ -342,6 +342,7 @@ class Level:
                 elif col == 'E':
                     exit_tile = Tile(pg.Surface((st.tile_size, st.tile_size)), (x, y))
                     self.exit.add(exit_tile)
+        print(self.spawn_x, self.spawn_y, self.exit.sprite.rect.x, self.exit.sprite.rect.y)
 
     def scroll_x(self):
         """

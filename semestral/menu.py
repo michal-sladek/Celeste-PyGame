@@ -180,6 +180,13 @@ class Menu:
         number = number % 60
         result['S'] = str(round(number, 2))
 
+        if int(result['H']) > 0 and int(result['M']) < 10:
+            result['M'] = '0' + result['M']
+        if int(result['M']) > 0 and int(trunc(float(result['S']))) < 10:
+            result['S'] = '0' + result['S']
+        if result['S'][-2] == '.':
+            result['S'] = result['S'] + '0'
+
         return result
 
     def render_time(self, xy, sprites, number):
@@ -191,15 +198,6 @@ class Menu:
         :return: None
         """
         time = self.turn_numtime_into_dict(number)
-
-        if int(time['H']) > 0 and int(time['M']) < 10:
-            time['M'] = '0' + time['M']
-        if int(time['M']) > 0 and int(trunc(float(time['S']))) < 10:
-            time['S'] = '0' + time['S']
-        if len(time['S']) == 3:
-            time['S'] = time['S'] + '00'
-        if len(time['S']) == 4:
-            time['S'] = time['S'] + '0'
 
         for i in ['H', 'M', 'S']:
             if int(trunc(float(time[i]))) != 0:

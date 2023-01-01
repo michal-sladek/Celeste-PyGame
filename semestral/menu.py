@@ -1,10 +1,19 @@
-from tiles import Tile
-import pygame as pg
-import settings as st
+# pylint: disable=no-member
+"""
+Module that houses the Menu class
+"""
+
+
 from math import trunc
+import pygame as pg
+from tiles import Tile
+import settings as st
 
 
-class Menu():
+class Menu:
+    """
+    Responsible for handing the games menus.
+    """
     def __init__(self, surface):
         self.display_surface = surface
         self.get_sprites()
@@ -13,6 +22,10 @@ class Menu():
         self.joysticks = [pg.joystick.Joystick(i) for i in range(pg.joystick.get_count())]
 
     def get_sprites(self):
+        """
+        Imports sprites for all menu related items from the textures folder.
+        :return: None
+        """
         self.buttons = {}
         self.numbers = {}
         self.other = {}
@@ -30,6 +43,11 @@ class Menu():
             self.other[i] = pg.image.load('textures/other/' + i + '.png').convert_alpha()
 
     def get_button_functionality(self, button):
+        """
+        Determines what happens when a button is pressed.
+        :param button: button that has been activated
+        :return: None
+        """
         if button == 'continue':
             st.menu = False
         elif button == 'exit game':
@@ -50,6 +68,10 @@ class Menu():
             st.menu = False
 
     def get_UP_event(self):
+        """
+        Returns if a UP arrow key or UP joystick event happened.
+        :return: True if an event happened, otherwise False
+        """
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_UP:
@@ -60,6 +82,10 @@ class Menu():
         return False
 
     def get_DOWN_event(self):
+        """
+        Returns if a DOWN arrow key or DOWN joystick event happened.
+        :return: True if an event happened, otherwise False
+        """
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_DOWN:
@@ -70,6 +96,10 @@ class Menu():
         return False
 
     def get_ESC_event(self):
+        """
+        Returns if an ESC key press or button_7 joystick event happened.
+        :return: True if an event happened, otherwise False
+        """
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_ESCAPE:
@@ -80,6 +110,10 @@ class Menu():
         return False
 
     def get_ENTER_event(self):
+        """
+        Returns if an ENTER key or button_1 joystick event happened.
+        :return: True if an event happened, otherwise False
+        """
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_RETURN:
@@ -90,6 +124,10 @@ class Menu():
         return False
 
     def get_input(self):
+        """
+        Gets input from user and uses it to navigate the menu.
+        :return: None
+        """
         if self.get_ESC_event():
             st.menu = False
         elif self.get_ENTER_event():
@@ -108,6 +146,13 @@ class Menu():
                 self.highlighted_index = 0
 
     def render_number(self, xy, sprites, number):
+        """
+        Renders a number in xy coordinates on the screen.
+        :param xy: coordinates where the number should render
+        :param sprites: object holding all the number sprites that renders them all at once
+        :param number: number to be rendered
+        :return: xy coordinates just after the rendered number
+        """
         str_number = str(number)
         for i in str_number:
             if i == '.':
@@ -121,6 +166,11 @@ class Menu():
         return xy
 
     def turn_numtime_into_dict(self, number):
+        """
+        Turns the single time value into a dictionary with hours, minutes and seconds.
+        :param number: number to be converted
+        :return: dictionary of the time
+        """
         number = number / 60  # 60 fps -> we get seconds
         result = {}
 
@@ -133,6 +183,13 @@ class Menu():
         return result
 
     def render_time(self, xy, sprites, number):
+        """
+        Renders the game time on the screen.
+        :param xy: coordinates of where it should render
+        :param sprites: group of sprites that will all get rendered at the same time later
+        :param number: number to be rendered
+        :return: None
+        """
         time = self.turn_numtime_into_dict(number)
 
         if int(time['H']) > 0 and int(time['M']) < 10:
@@ -142,7 +199,7 @@ class Menu():
         if len(time['S']) == 3:
             time['S'] = time['S'] + '00'
         if len(time['S']) == 4:
-            time['S'] = time['S'] + '0' # TODO i think this is wrong
+            time['S'] = time['S'] + '0'
 
         for i in ['H', 'M', 'S']:
             if int(trunc(float(time[i]))) != 0:
@@ -153,6 +210,11 @@ class Menu():
                     xy = (xy[0] + 6 + self.other['colon'].get_width(), xy[1])
 
     def render_info(self, level):
+        """
+        renders info about current save file in the bottom left side of the menu.
+        :param level: level that holds time and deaths information
+        :return: None
+        """
         sprites = pg.sprite.Group()
 
         deaths_xy = (50, st.game_screen_height - 100 - 2 * self.buttons['deaths'].get_height())
@@ -170,13 +232,18 @@ class Menu():
         sprites.draw(self.display_surface)
 
     def render(self, level):
+        """
+        Renders the menu and it's buttons.
+        :param level: level that holds time and deaths information
+        :return: None
+        """
         logo_x = st.game_screen_width/2 - self.buttons['logo'].get_width()/2
         logo_sprite = Tile(self.buttons['logo'], (logo_x, logo_x/2))
         logo_group = pg.sprite.GroupSingle()
         logo_group.add(logo_sprite)
         logo_group.draw(self.display_surface)
 
-        for i in range(len(st.menu_buttons)):
+        for i, _ in enumerate(st.menu_buttons):
             button_x = st.game_screen_width/2 - self.buttons[st.menu_buttons[i]].get_width()/2
             button_y = logo_x + self.buttons['logo'].get_height()
             button_y += i * (self.buttons[st.menu_buttons[i]].get_height() + 50)
@@ -193,10 +260,15 @@ class Menu():
             self.render_info(level)
 
     def run(self, level):
+        """
+        Main menu loop.
+        :param level: level that holds time and deaths information
+        :return: None
+        """
         self.get_input()
         self.render(level)
 
-        if st.menu == False:
+        if st.menu is False:
             self.highlighted_index = 0
         if self.menu_move_cooldown != 0:
             self.menu_move_cooldown -= 1

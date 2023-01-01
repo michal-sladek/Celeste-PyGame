@@ -1,10 +1,20 @@
+# pylint: disable=no-member
+# pylint: disable=c-extension-no-member
+"""
+Module that houses the Player class
+"""
+
+
+from math import ceil
 import pygame as pg
 from support import import_folder
 import settings as st
-from math import ceil
 
 
 class Player(pg.sprite.Sprite):
+    """
+    Responsible for handling everything related to the Player character.
+    """
     def __init__(self, pos, surface, create_jump_particles):
         super().__init__()
         self.joysticks = [pg.joystick.Joystick(i) for i in range(pg.joystick.get_count())]
@@ -46,24 +56,36 @@ class Player(pg.sprite.Sprite):
         self.dead_image = pg.image.load('textures/character_general/ghost.png')
 
     def import_character_assets(self):
+        """
+        Imports character skin assets.
+        :return: None
+        """
         character_path = 'textures/character_red/'
         self.animations_red = {'idle': [], 'run': [], 'jump': [], 'jump_side': [], 'fall': [], 'fall_side': []}
 
-        for animation in self.animations_red.keys():
+        for animation in self.animations_red:
             full_path = character_path + animation
             self.animations_red[animation] = import_folder(full_path)
 
         character_path = 'textures/character_blue/'
         self.animations_blue = {'idle': [], 'run': [], 'jump': [], 'jump_side': [], 'fall': [], 'fall_side': []}
 
-        for animation in self.animations_blue.keys():
+        for animation in self.animations_blue:
             full_path = character_path + animation
             self.animations_blue[animation] = import_folder(full_path)
 
     def import_run_particles(self):
+        """
+        Imports the running particles for player.
+        :return: None
+        """
         self.run_particles = import_folder('textures/particles/run')
 
     def animate(self):
+        """
+        Handles playing animations and rotation of textures if needed.
+        :return: None
+        """
         if self.dashes_left == 0:
             animation = self.animations_blue[self.status]
         else:
@@ -79,6 +101,10 @@ class Player(pg.sprite.Sprite):
             self.image = pg.transform.flip(animation[int(self.frame_index)], True, False)
 
     def animate_run_particles(self):
+        """
+        Handles animation of running particles as well as their flipped version when it's needed.
+        :return: None
+        """
         if self.status == 'run' and self.on_ground:
             self.run_particle_frame_index += self.run_particle_animation_speed
             if self.run_particle_frame_index >= len(self.run_particles):
@@ -93,6 +119,10 @@ class Player(pg.sprite.Sprite):
                 self.display_surface.blit(pg.transform.flip(particle, True, False), pos)
 
     def get_ESC_pressed(self):
+        """
+        Checks if ESC key or button_7 on joystick is being pressed.
+        :return: True if yes, otherwise False
+        """
         for event in st.events:
             if event.type == pg.KEYDOWN:
                 if event.key == pg.K_ESCAPE:
@@ -103,6 +133,10 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_SPACE_pressed(self, keys):
+        """
+        Checks if SPACE key or button_0 on joystick is being pressed.
+        :return: True if yes, otherwise False
+        """
         if keys[pg.K_SPACE]:
             return True
         for event in st.events:
@@ -112,6 +146,10 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_SHIFT_pressed(self, keys):
+        """
+        Checks if SHIFT key or button_1 on joystick is being pressed.
+        :return: True if yes, otherwise False
+        """
         if keys[pg.K_LSHIFT]:
             return True
         for event in st.events:
@@ -121,6 +159,10 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_RIGHT_pressed(self, keys):
+        """
+        Checks if RIGHT key is being pressed or joystick is on the right.
+        :return: True if yes, otherwise False
+        """
         if keys[pg.K_RIGHT]:
             return True
         if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(0) >= 0.5:
@@ -128,6 +170,10 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_LEFT_pressed(self, keys):
+        """
+        Checks if LEFT key is being pressed or joystick is on the left.
+        :return: True if yes, otherwise False
+        """
         if keys[pg.K_LEFT]:
             return True
         if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(0) <= -0.5:
@@ -135,6 +181,10 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_UP_pressed(self, keys):
+        """
+        Checks if UP key is being pressed or joystick is on the top.
+        :return: True if yes, otherwise False
+        """
         if keys[pg.K_UP]:
             return True
         if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(1) <= -0.5:
@@ -142,6 +192,10 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_DOWN_pressed(self, keys):
+        """
+        Checks if DOWN key is being pressed or joystick is on the bottom.
+        :return: True if yes, otherwise False
+        """
         if keys[pg.K_DOWN]:
             return True
         if len(self.joysticks) != 0 and pg.joystick.Joystick(0).get_axis(1) >= 0.5:
@@ -149,6 +203,11 @@ class Player(pg.sprite.Sprite):
         return False
 
     def get_dash_input(self):
+        """
+        Reads arrow/joystick after dash has been activated and calculates the direction
+        the dash is pointing in.
+        :return: None
+        """
         keys = pg.key.get_pressed()
 
         if self.get_UP_pressed(keys):
@@ -186,6 +245,10 @@ class Player(pg.sprite.Sprite):
         self.dashes_left -= 1
 
     def get_input(self):
+        """
+        Reads player input and determines what should happen with the character.
+        :return: None
+        """
         if not self.is_dead:
             keys = pg.key.get_pressed()
             if self.get_ESC_pressed():
@@ -211,6 +274,10 @@ class Player(pg.sprite.Sprite):
             self.dead_move()
 
     def get_status(self):
+        """
+        Determines the player status, which is then used in animating the player movement.
+        :return: None
+        """
         if self.direction.y < 0:
             if self.direction.x != 0:
                 self.status = 'jump_side'
@@ -228,6 +295,10 @@ class Player(pg.sprite.Sprite):
                 self.status = 'idle'
 
     def die(self):
+        """
+        Changes attributes that need resetting when the player dies.
+        :return: None
+        """
         self.is_dead = True
         self.dash_duration = 0
         self.dashes_left = 1
@@ -239,6 +310,10 @@ class Player(pg.sprite.Sprite):
         self.image = self.dead_image
 
     def dead_move(self):
+        """
+        Handles movement of the ghost of the player when the player is dead.
+        :return: None
+        """
         if self.spawn_x == self.rect.topleft[0] and self.spawn_y == self.rect.topleft[1]:
             self.revive()
 
@@ -264,6 +339,10 @@ class Player(pg.sprite.Sprite):
             self.direction.y = self.move_towards_speed_y
 
     def revive(self):
+        """
+        Resets some needed attributes once the player ghost reached spawn and respawned.
+        :return: None
+        """
         self.is_dead = False
         self.move_towards_speed_x = 0
         self.move_towards_speed_y = 0
@@ -272,14 +351,28 @@ class Player(pg.sprite.Sprite):
         self.image = self.animations_red['idle'][self.frame_index]
 
     def apply_gravity(self):
+        """
+        Applies a small amount of downward momentum to player's direction to simulate gravity.
+        :return: None
+        """
         if self.dash_duration == 0:
             self.direction.y += self.gravity
 
     def jump(self):
+        """
+        Applies upward momentum to player when the user jumps.
+        :return: None
+        """
         self.direction.y = self.jump_speed
         self.on_ground = False
 
     def update(self, spawn_x, spawn_y):
+        """
+        Main player loop.
+        :param spawn_x: x coordinate of the players spawn location
+        :param spawn_y: y coordinate of the players spawn location
+        :return: None
+        """
         self.joysticks = [pg.joystick.Joystick(i) for i in range(pg.joystick.get_count())]
         self.spawn_x = spawn_x
         self.spawn_y = spawn_y

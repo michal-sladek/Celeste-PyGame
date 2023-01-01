@@ -1,5 +1,11 @@
-import pygame as pg
+# pylint: disable=no-member
+"""
+Responsible for running the whole game loop.
+"""
+
+
 import sys
+import pygame as pg
 import settings as st
 from level import Level
 from menu import Menu
@@ -8,7 +14,7 @@ from support import import_levels, import_save_file
 
 pg.init()
 st.init_levels()
-import_levels()
+import_levels('levels')
 st.init_menu_global()
 
 screen = pg.display.set_mode((st.screen_width, st.screen_height), pg.FULLSCREEN)

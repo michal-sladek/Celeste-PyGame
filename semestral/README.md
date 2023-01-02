@@ -5,7 +5,7 @@ It is a 2D platformer python game that was heavily inspired by the game Celeste,
 
 The game requires **pygame** module to be installed. 
 
-You can use the package manager pip to install pygame.
+You can use the package manager pip to install this module.
 ```bash
 pip install pygame
 ```
@@ -43,6 +43,12 @@ Aditionally it can by launched from an IDE by clicking 'run' when in the main.py
 
 **start** - open/close menu
 ## Tests
+Testing requires the pyautogui module to be installed.
+
+You can use the package manager pip to install this module.
+```bash
+pip install pyautogui
+```
 You can launch the tests typing the following into your terminal ( you have to be in the **semestral** folder ):
 ```bash
 pytest

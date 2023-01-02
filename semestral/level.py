@@ -35,6 +35,19 @@ class Level:
         self.player_on_ground = False
         self.snow_tiles = SnowTiles(surface)
 
+    def swap_to_next_level(self):
+        """
+        Swaps the map to the next level, if there is any, else it prompts the menu to show the end screen.
+        :return: None
+        """
+        self.current_level += 1
+        if self.current_level < len(st.level_maps):
+            self.setup_level()
+        else:
+            st.menu = True
+            self.save_game(1)
+            st.menu_buttons = ['exit game']
+
     def create_jump_particles(self, pos):
         """
         Creates jump particles and adds them to the list of particles.
@@ -506,17 +519,11 @@ class Level:
 
     def check_player_in_exit(self):
         """
-        Checks if player has reached the exit, in which case it triggers the next level to load.
+        Checks if player has reached the exit.
         :return: None
         """
         if self.exit.sprite.rect.colliderect(self.player.sprite.rect):
-            self.current_level += 1
-            if self.current_level < len(st.level_maps):
-                self.setup_level()
-            else:
-                st.menu = True
-                self.save_game(1)
-                st.menu_buttons = ['exit game']
+            self.swap_to_next_level()
 
     def save_game(self, empty):
         """
@@ -549,8 +556,7 @@ class Level:
             st.load_save = False
         self.wind_tiles.run()
         self.snow_tiles.run()
-        self.player.update(self.spawn_x,
-                           self.spawn_y)  # takes keyboard input and updates player.direction.x and player.direction.y (on jump)
+        self.player.update(self.spawn_x, self.spawn_y)  # move player by x and y on X and Y axis
         self.__scroll_x()  # determines if player is on the border and moves the whole level instead of the player
         self.__scroll_y()  # determines if player is on the border and moves the whole level instead of the player
         self.horizontal_movement_collision()  # moves player on X axis and detects collision
@@ -559,14 +565,14 @@ class Level:
         self.create_other_particles()
         self.check_player_death()
 
-        self.wind_tiles.draw()
+        self.wind_tiles.draw()  # draw background wind
         self.tiles.draw(self.display_surface)  # draw level
         self.background_tiles.draw(self.display_surface)  # draw backgrounds
         self.decorations.draw(self.display_surface)  # draw decorations
         self.spikes.draw(self.display_surface)  # draw spikes
         self.player.draw(self.display_surface)  # draw player
         self.particle_sprite.draw(self.display_surface)  # draw particles
-        self.snow_tiles.draw()
+        self.snow_tiles.draw()  # draw foreground snow particles
 
         self.time += 1
 

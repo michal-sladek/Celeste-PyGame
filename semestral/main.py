@@ -9,10 +9,15 @@ import pygame as pg
 import settings as st
 from level import Level
 from menu import Menu
-from support import import_levels, import_save_file
+from support import import_levels, import_save_file, check_needed_files
 
 
 pg.init()
+missing = check_needed_files()
+if len(missing) != 0:
+    for i in missing:
+        print(i)
+    sys.exit()
 st.init_levels()
 import_levels('levels')
 st.init_menu_global()

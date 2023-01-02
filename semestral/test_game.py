@@ -4,13 +4,15 @@ Module used for testing the functions and methods whos results are harder to see
 """
 
 
+import os
+import multiprocessing as mp
 import pygame as pg
+import pytest as pt
 from support import import_levels
 from level import Level
 from menu import Menu
 
 pg.init()
-screen = pg.display.set_mode((1, 1))
 import_levels('levels')
 
 def test_calculate_level_idx():
@@ -18,6 +20,7 @@ def test_calculate_level_idx():
     Tests if the calculation of top left corner of the screen is correct.
     :return: None
     """
+    screen = pg.display.set_mode((1, 1))
     level = Level(0, screen)
 
     level.current_level = 0
@@ -36,6 +39,7 @@ def test_locations():
     Tests designed to make sure that spawn location and exit locations on the levels are correct.
     :return: None
     """
+    screen = pg.display.set_mode((1, 1))
     level2 = Level(0, screen)
     assert level2.spawn_x == 402 and level2.spawn_y == 708
     assert level2.exit.sprite.rect.x == -78 and level2.exit.sprite.rect.y == 84
@@ -52,6 +56,7 @@ def test_turn_numtime_into_dict():
     Tests for turning num into a dictionary of strings for menu render.
     :return: None
     """
+    screen = pg.display.set_mode((1, 1))
     menu = Menu(screen)
 
     assert menu.turn_numtime_into_dict(52424) == {'H': '0', 'M': '14', 'S': '33.73'}
@@ -67,3 +72,49 @@ def test_turn_numtime_into_dict():
     assert menu.turn_numtime_into_dict(2546) == {'H': '0', 'M': '0', 'S': '42.43'}
     assert menu.turn_numtime_into_dict(6) == {'H': '0', 'M': '0', 'S': '0.10'}
     assert menu.turn_numtime_into_dict(219661) == {'H': '1', 'M': '01', 'S': '01.02'}
+
+
+def execute(process):
+    """
+    Executes a process.
+    :param process: process to be executed
+    :return:
+    """
+    os.system(f'python3 {process}')
+
+
+@pt.mark.xfail
+def test_run():
+    """
+    Runs through part of the first level and tests movement, timer, save files and death count.
+    :return: None
+    """
+    with mp.Pool(processes=2) as process:
+        process.map(execute, ['main.py', './tests/run_test_pre_save.py'])
+
+    strn = ['current_level=0\n',
+            'player_deaths=1\n',
+            'time=280\n',
+            'player_x=306\n',
+            'player_y=378\n',
+            'top_left_corner_x=-320\n',
+            'top_left_corner_y=-156\n',
+            'empty=0']
+    with open('save/save_file.txt', encoding="utf-8") as f:
+        file = f.readlines()
+        assert strn == file
+
+    with mp.Pool(processes=2) as process:
+        process.map(execute, ['main.py', './tests/run_test_post_save.py'])
+
+    strn = ['current_level=0\n',
+            'player_deaths=1\n',
+            'time=380\n',
+            'player_x=570\n',
+            'player_y=282\n',
+            'top_left_corner_x=-540\n',
+            'top_left_corner_y=-156\n',
+            'empty=0']
+    with open('save/save_file.txt', encoding="utf-8") as f:
+        file = f.readlines()
+        assert strn == file

@@ -88,7 +88,7 @@ class Level:
                     if st.load_save is True:
                         x = st.save_file['top_left_corner_x']
                         y = st.save_file['top_left_corner_y']
-                        return x, y
+                        return int(x), int(y)
 
                     if st.game_screen_width > len(level_map[0]) * st.tile_size:
                         x = int(st.game_screen_width / 2 - len(level_map[0]) / 2 * st.tile_size)
@@ -104,7 +104,7 @@ class Level:
                     elif y > 0:
                         y = 0
 
-                    return x, y
+                    return int(x), int(y)
         return 0, 0
 
     def get_tile_neighbors(self, idx_x, idx_y, block_types):
@@ -381,7 +381,7 @@ class Level:
         else:
             self.world_shift_y = 0
 
-    def update_positions(self, shift_x, shift_y):
+    def __update_positions(self, shift_x, shift_y):
         """
         Responsible for updating all world object positions.
         :param shift_x: object shift on X axis
@@ -413,10 +413,10 @@ class Level:
             if self.top_left_corner_x + self.world_shift_x > 0:
                 self.world_shift_x = - self.top_left_corner_x
 
-        self.update_positions(self.world_shift_x, 0)
-        self.top_left_corner_x += self.world_shift_x
-        self.spawn_x += self.world_shift_x
-        self.exit.update(self.world_shift_x, 0)
+        self.__update_positions(int(self.world_shift_x), 0)
+        self.top_left_corner_x += int(self.world_shift_x)
+        self.spawn_x += int(self.world_shift_x)
+        self.exit.update(int(self.world_shift_x), 0)
 
     def horizontal_movement_collision(self):
         """
@@ -462,10 +462,10 @@ class Level:
             if self.top_left_corner_y + self.world_shift_y > 0:
                 self.world_shift_y = - self.top_left_corner_y
 
-        self.update_positions(0, self.world_shift_y)
-        self.top_left_corner_y += self.world_shift_y
-        self.spawn_y += self.world_shift_y
-        self.exit.update(0, self.world_shift_y)
+        self.__update_positions(0, int(self.world_shift_y))
+        self.top_left_corner_y += int(self.world_shift_y)
+        self.spawn_y += int(self.world_shift_y)
+        self.exit.update(0, int(self.world_shift_y))
 
     def vertical_movement_collision(self):
         """
